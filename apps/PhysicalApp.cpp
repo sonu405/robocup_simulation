@@ -16,7 +16,7 @@ RobotCommands PrepareRobotCommands(Game& soccer, const std::vector<CameraValues>
   for (GameObject* p : soccer.GetTeam1Players()) {
     robot_id++;
     if (robot_id > cam_vals.size()) break;
- 
+
     int cam_idx = robot_id - 1;
     robot_cmds[robot_id].id = cam_vals[cam_idx].id;
     robot_cmds[robot_id].vx = p->velocity.x;
@@ -26,9 +26,9 @@ RobotCommands PrepareRobotCommands(Game& soccer, const std::vector<CameraValues>
     robot_cmds[robot_id].camY = cam_vals[cam_idx].y;
     robot_cmds[robot_id].camTheta = cam_vals[cam_idx].orientation;
 
-    std::cout << robot_cmds[robot_id].id << " " << robot_cmds[robot_id].vx << " " << robot_cmds[robot_id].vy << " "
-      << robot_cmds[robot_id].w << " " << robot_cmds[robot_id].camX << " " << robot_cmds[robot_id].camY << " "
-      << robot_cmds[robot_id].camTheta << std::endl;
+    // std::cout << robot_cmds[robot_id].id << " " << robot_cmds[robot_id].vx << " " << robot_cmds[robot_id].vy << " "
+    //   << robot_cmds[robot_id].w << " " << robot_cmds[robot_id].camX << " " << robot_cmds[robot_id].camY << " "
+    //   << robot_cmds[robot_id].camTheta << std::endl;
 
   }
   return robot_cmds;
@@ -69,8 +69,8 @@ class Host {
   ~Host() { Exit(); }
 
  private:
+  Game soccer; 
   HostComm host_comm;
-  Game soccer;
   CameraComm camera_comm;
 
   // Timing

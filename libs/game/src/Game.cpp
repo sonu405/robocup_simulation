@@ -1,4 +1,11 @@
 #include "Game.h"
+#include "GameObject.h"
+#include "LineRenderer.h"
+#include "glm/detail/type_vec.hpp"
+#include <iostream>
+#include <numeric>
+#include <random>
+#include <vector>
 
 #ifndef SHADER_DIR
 #define SHADER_DIR ""
@@ -34,15 +41,19 @@ Game::~Game() { Exit(); }
 bool Game::Running() { return !glfwWindowShouldClose(game_window.gl_window); }
 
 void Game::Cleanup() {
-  if (renderer == nullptr) return;
-  std::cout << "[INFO] [Game]: Shutting down and cleaning up memory..." << std::endl;
+  if (renderer == nullptr)
+    return;
+  std::cout << "[INFO] [Game]: Shutting down and cleaning up memory..."
+            << std::endl;
   delete renderer;
   renderer = nullptr;
 
-  for (GameObject* p : team1_players) delete p;
+  for (GameObject *p : team1_players)
+    delete p;
   team1_players.clear();
 
-  for (GameObject* p : team2_players) delete p;
+  for (GameObject *p : team2_players)
+    delete p;
   team2_players.clear();
 
   delete ball;
@@ -51,22 +62,52 @@ void Game::Cleanup() {
 
 void Game::ObjectPosInit() {
   // Team 1 players
-  glm::vec2 playerPos1 =
-      glm::vec2(SystemConstants::screen_width * 0.125f,
-                SystemConstants::screen_height * 0.5f - GameConfig::player_radius);  // keeper
-  GameObject* p1 =
-      new GameObject(playerPos1, GameConfig::player_radius,
-                     glm::vec2(GameConfig::player_velocity, GameConfig::player_velocity),
-                     resource_manager.GetTexture("robot"), false);
-  team1_players.push_back(p1);
+  // Initialize 4 players at 4 corners of the field.
+
+  std::vector<glm::vec2> player_positions;
+  player_positions.push_back(glm::vec2(SystemConstants::screen_width * 0.1f,
+                                 SystemConstants::screen_height * 0.1f -
+                                     GameConfig::player_radius));
+  player_positions.push_back(glm::vec2(SystemConstants::screen_width * 0.9f,
+                  SystemConstants::screen_height * 0.1f -
+                  GameConfig::player_radius));
+  player_positions.push_back(glm::vec2(SystemConstants::screen_width * 0.750f,
+                  SystemConstants::screen_height * 0.9f -
+                  GameConfig::player_radius));
+  player_positions.push_back(glm::vec2(SystemConstants::screen_width * 0.750f,
+                  SystemConstants::screen_height * 0.1f -
+                  GameConfig::player_radius));
+  player_positions.push_back(glm::vec2(SystemConstants::screen_width * 0.750f,
+                  SystemConstants::screen_height * 0.1f -
+                  GameConfig::player_radius));
+  player_positions.push_back(glm::vec2(SystemConstants::screen_width * 0.750f,
+                  SystemConstants::screen_height * 0.1f -
+                  GameConfig::player_radius));
+  player_positions.push_back(glm::vec2(SystemConstants::screen_width * 0.750f,
+                  SystemConstants::screen_height * 0.1f -
+                  GameConfig::player_radius));
+  player_positions.push_back(glm::vec2(SystemConstants::screen_width * 0.750f,
+                  SystemConstants::screen_height * 0.1f -
+                  GameConfig::player_radius));
+
+  for (int i = 0; i < player_positions.size(); i++) {
+    GameObject *p = new GameObject(
+        player_positions[i], GameConfig::player_radius,
+        glm::vec2(GameConfig::player_velocity, GameConfig::player_velocity),
+        resource_manager.GetTexture("robot"), false);
+
+    team1_players.push_back(p);
+  }
 
   // Ball
-  glm::vec2 ballPos = playerPos1 + glm::vec2(GameConfig::player_radius * 2.0f + 5.0f,
-                                             GameConfig::player_radius - GameConfig::ball_radius);
-  ball = new GameObject(
-      ballPos, GameConfig::ball_radius,
-      glm::vec2(GameConfig::initial_ball_velocity.first, GameConfig::initial_ball_velocity.second),
-      resource_manager.GetTexture("face"), true);
+  glm::vec2 ballPos =
+      player_positions[0] +
+      glm::vec2(GameConfig::player_radius * 2.0f + 5.0f,
+                GameConfig::player_radius - GameConfig::ball_radius);
+  ball = new GameObject(ballPos, GameConfig::ball_radius,
+                        glm::vec2(GameConfig::initial_ball_velocity.first,
+                                  GameConfig::initial_ball_velocity.second),
+                        resource_manager.GetTexture("face"), true);
 }
 
 void Game::Init() {
@@ -76,53 +117,73 @@ void Game::Init() {
   std::cout << "  [N] - Toggle Strategy Logs            " << std::endl;
   std::cout << "  [K] - Kick Ball                       " << std::endl;
   std::cout << "  [L] - Toggle Auto / Manual Mode       " << std::endl;
-  resource_manager.LoadShader(SHADER_DIR "sprite.vs", SHADER_DIR "sprite.fs", nullptr, "sprite");
-  glm::mat4 projection =
-      glm::ortho(0.0f, static_cast<float>(SystemConstants::screen_width),
-                 static_cast<float>(SystemConstants::screen_height), 0.0f, -1.0f, 1.0f);
+  resource_manager.LoadShader(SHADER_DIR "sprite.vs", SHADER_DIR "sprite.fs",
+                              nullptr, "sprite");
+  resource_manager.LoadShader(SHADER_DIR "line.vs", SHADER_DIR "line.fs",
+                              nullptr, "line_renderer");
+  glm::mat4 projection = glm::ortho(
+      0.0f, static_cast<float>(SystemConstants::screen_width),
+      static_cast<float>(SystemConstants::screen_height), 0.0f, -1.0f, 1.0f);
 
   resource_manager.GetShader("sprite").Use().SetInteger("image", 0);
   resource_manager.GetShader("sprite").SetMatrix4("projection", projection);
-  resource_manager.LoadTexture(TEXTURE_DIR "background.jpg", false, "background");
+
+  resource_manager.GetShader("line_renderer").Use();
+  resource_manager.GetShader("line_renderer")
+      .SetMatrix4("projection", projection);
+
+  resource_manager.LoadTexture(TEXTURE_DIR "background.jpg", false,
+                               "background");
   resource_manager.LoadTexture(TEXTURE_DIR "awesomeface.png", true, "face");
   resource_manager.LoadTexture(TEXTURE_DIR "robot.png", true, "robot");
 
-  ObjectPosInit();  // initiliase players and ball positions
+  ObjectPosInit(); // initiliase players and ball positions
 
   static Shader shader = resource_manager.GetShader("sprite");
   renderer = new SpriteRenderer(shader);
+
+  static Shader line_shader = resource_manager.GetShader("line_renderer");
+  line_renderer = new LineRenderer(line_shader);
 }
 
-std::vector<Point2D> Game::Plan(std::pair<double, double> start, std::pair<double, double> goal,
+std::vector<Point2D> Game::Plan(std::pair<double, double> start,
+                                std::pair<double, double> goal,
                                 std::vector<Obstacle> obstacles) {
   switch (current_algo) {
-    case AlgoName::RRTX:
-      return rrtx_planner.PlanningStep(start, goal, obstacles);
-    case AlgoName::DUMMY:
-      return std::vector<Point2D>();
-    default:
-      std::cout << "[Game::Plan]: Algo doesn't exist" << std::endl;
-      return std::vector<Point2D>();
+  case AlgoName::RRTX:
+    return rrtx_planner.PlanningStep(start, goal, obstacles);
+  case AlgoName::DUMMY:
+    return std::vector<Point2D>();
+  default:
+    std::cout << "[Game::Plan]: Algo doesn't exist" << std::endl;
+    return std::vector<Point2D>();
   }
 }
 
 void Game::UpdateSimulation(double dt) {
   HandleManualKick();
 
-  ball->Move(dt, SystemConstants::screen_width, SystemConstants::screen_height);
+  // ball->Move(dt, SystemConstants::screen_width,
+  // SystemConstants::screen_height);
 
-  GameObject* movableBot = nullptr;
-  for (GameObject* p : team1_players)
-    if (!p->lock) movableBot = p;
-  for (GameObject* p : team2_players)
-    if (!p->lock) movableBot = p;
+  GameObject *movableBot = nullptr;
+  for (GameObject *p : team1_players)
+    if (!p->lock)
+      movableBot = p;
+  for (GameObject *p : team2_players)
+    if (!p->lock)
+      movableBot = p;
 
-  if (movableBot && this->state == GAME_ACTIVE) {
-    if (is_auto_mode)
-      UpdateAutoStrategy(movableBot, dt);
-    else
-      UpdateManualMotion(movableBot, dt);
+  // if (movableBot && this->state == GAME_ACTIVE) {
+  //   if (is_auto_mode)
+  //     UpdateAutoStrategy(movableBot, dt);
+  //   else
+  //     UpdateManualMotion(movableBot, dt);
+  // }
+  for (auto* robot: team1_players) {
+    UpdateManualMotion(robot, dt);
   }
+  UpdateRandomRobotMovement(dt);
 
   this->DoCollisions();
 
@@ -141,30 +202,40 @@ void Game::ProcessInput(double dt, double posX, double posY, double theta) {
   ProcessDebugKeys();
   ProcessMouseClickMovement();
 
-  for (GameObject* p : team1_players) ProcessPlayerInput(p, dt, posX, posY, theta);
-  for (GameObject* p : team2_players) ProcessPlayerInput(p, dt, posX, posY, theta);
+  for (GameObject *p : team1_players)
+    ProcessPlayerInput(p, dt, posX, posY, theta);
+  for (GameObject *p : team2_players)
+    ProcessPlayerInput(p, dt, posX, posY, theta);
 }
 
 void Game::Render() {
   if (this->state == GAME_ACTIVE) {
     static Texture2D texture = resource_manager.GetTexture("background");
     renderer->DrawSprite(texture, glm::vec2(0.0f, 0.0f),
-                         glm::vec2(SystemConstants::screen_width, SystemConstants::screen_height),
+                         glm::vec2(SystemConstants::screen_width,
+                                   SystemConstants::screen_height),
                          0.0f);
     // this->Levels[this->level].Draw(*renderer);
 
-    for (GameObject* p : team1_players) p->Draw(*renderer);
-    for (GameObject* p : team2_players) p->Draw(*renderer);
+    for (GameObject *p : team1_players) {
+      glm::vec2 target = p->current_target + p->size * 0.5f;
+      line_renderer->DrawLine(p->GetCenter(), target, glm::vec3(0.0f, 1.0f, 0.0f));
+      p->Draw(*renderer);
+    }
+
+    for (GameObject *p : team2_players)
+      p->Draw(*renderer);
+
     ball->Draw(*renderer);
   }
 }
 
 Direction VectorDirection(glm::vec2 target) {
   glm::vec2 compass[] = {
-      glm::vec2(0.0f, 1.0f),   // up
-      glm::vec2(1.0f, 0.0f),   // right
-      glm::vec2(0.0f, -1.0f),  // down
-      glm::vec2(-1.0f, 0.0f)   // left
+      glm::vec2(0.0f, 1.0f),  // up
+      glm::vec2(1.0f, 0.0f),  // right
+      glm::vec2(0.0f, -1.0f), // down
+      glm::vec2(-1.0f, 0.0f)  // left
   };
   float max = 0.0f;
   unsigned int best_match = -1;
@@ -178,8 +249,8 @@ Direction VectorDirection(glm::vec2 target) {
   return (Direction)best_match;
 }
 
-Collision CheckCollision(GameObject& one,
-                         GameObject& two)  // Circle - Circle collision
+Collision CheckCollision(GameObject &one,
+                         GameObject &two) // Circle - Circle collision
 {
   glm::vec2 centerOne(one.position + one.radius);
   glm::vec2 centerTwo(two.position + two.radius);
@@ -188,7 +259,8 @@ Collision CheckCollision(GameObject& one,
   float radiiSum = one.radius + two.radius;
 
   if (distance <= radiiSum) {
-    glm::vec2 face_dir(cos(glm::radians(two.rotation)), sin(glm::radians(two.rotation)));
+    glm::vec2 face_dir(cos(glm::radians(two.rotation)),
+                       sin(glm::radians(two.rotation)));
     float projected_dist = glm::dot(difference, face_dir);
     if (projected_dist >= radiiSum - GameConfig::stuck_error) {
       if (one.owner == nullptr) {
@@ -203,9 +275,11 @@ Collision CheckCollision(GameObject& one,
 }
 
 void Game::DoCollisions() {
-  std::vector<GameObject*> all_players;
-  all_players.insert(all_players.end(), team1_players.begin(), team1_players.end());
-  all_players.insert(all_players.end(), team2_players.begin(), team2_players.end());
+  std::vector<GameObject *> all_players;
+  all_players.insert(all_players.end(), team1_players.begin(),
+                     team1_players.end());
+  all_players.insert(all_players.end(), team2_players.begin(),
+                     team2_players.end());
 
   for (size_t i = 0; i < all_players.size(); i++) {
     for (size_t j = i + 1; j < all_players.size(); j++) {
@@ -213,13 +287,17 @@ void Game::DoCollisions() {
     }
   }
 
-  for (GameObject* p : team1_players) HandleBallCollision(p);
-  for (GameObject* p : team2_players) HandleBallCollision(p);
+  for (GameObject *p : team1_players)
+    HandleBallCollision(p);
+  for (GameObject *p : team2_players)
+    HandleBallCollision(p);
 }
 
 void Game::SetCurrentAlgo(AlgoName algo) { current_algo = algo; }
 
-const std::vector<GameObject*>& Game::GetTeam1Players() const { return team1_players; }
+const std::vector<GameObject *> &Game::GetTeam1Players() const {
+  return team1_players;
+}
 
 void Game::HandleManualKick() {
   // kick signal is set/cleared by ProcessInput (K=1.0f, P=0.0f) and persists
@@ -233,27 +311,31 @@ void Game::HandleManualKick() {
   }
 }
 
-void Game::UpdateAutoStrategy(GameObject* movableBot, double dt) {
+void Game::UpdateAutoStrategy(GameObject *movableBot, double dt) {
   std::vector<Obstacle> obstacles;
   int id_counter = 0;
-  auto add_obstacle = [&](GameObject* p) {
+  auto add_obstacle = [&](GameObject *p) {
     if (p->lock) {
       Point2D pos = screenToRRTX(p->position.x, p->position.y);
-      double radius = ((GameConfig::player_radius + GameConfig::obstacle_tolerance) /
-                       SystemConstants::screen_width) *
-                      12.0;
+      double radius =
+          ((GameConfig::player_radius + GameConfig::obstacle_tolerance) /
+           SystemConstants::screen_width) *
+          12.0;
       obstacles.push_back({id_counter++, pos, radius});
     }
   };
-  for (GameObject* p : team1_players) add_obstacle(p);
-  for (GameObject* p : team2_players) add_obstacle(p);
+  for (GameObject *p : team1_players)
+    add_obstacle(p);
+  for (GameObject *p : team2_players)
+    add_obstacle(p);
 
   StrategyContext ctx;
   ctx.robot_pos = {movableBot->position.x, movableBot->position.y};
   ctx.robot_rotation = movableBot->rotation;
   ctx.ball_pos = {ball->position.x, ball->position.y};
   ctx.has_ball = (ball->owner == movableBot);
-  ctx.goal_pos = {(double)SystemConstants::screen_width, SystemConstants::screen_height / 2.0};
+  ctx.goal_pos = {(double)SystemConstants::screen_width,
+                  SystemConstants::screen_height / 2.0};
 
   if (is_auto_mode) {
     StrategyResult strat_res = m_strategy.update(ctx);
@@ -265,14 +347,17 @@ void Game::UpdateAutoStrategy(GameObject* movableBot, double dt) {
       ball->owner = nullptr;
     }
 
-    std::pair<double, double> start = screenToRRTX(movableBot->position.x, movableBot->position.y);
+    std::pair<double, double> start =
+        screenToRRTX(movableBot->position.x, movableBot->position.y);
     std::pair<double, double> goal =
         screenToRRTX(strat_res.target_pos.first, strat_res.target_pos.second);
 
     std::vector<Point2D> path = Plan(start, goal, obstacles);
 
     if (path.size() <= 1) {
-      std::cout << "[ERROR] [Game]: RRTX returned an empty path! Robot is trapped." << std::endl;
+      std::cout
+          << "[ERROR] [Game]: RRTX returned an empty path! Robot is trapped."
+          << std::endl;
     }
 
     if (path.size() > 1) {
@@ -286,24 +371,29 @@ void Game::UpdateAutoStrategy(GameObject* movableBot, double dt) {
           Motion::Point m_start{movableBot->position.x, movableBot->position.y};
           Motion::Point m_end{target.x, target.y};
 
-          movableBot->currentProfile = movableBot->motion_library.generateProfile(
-              m_start, m_end, glm::radians(movableBot->rotation), movableBot->current_velocities);
+          movableBot->currentProfile =
+              movableBot->motion_library.generateProfile(
+                  m_start, m_end, glm::radians(movableBot->rotation),
+                  movableBot->current_velocities);
           movableBot->current_segment_time = 0.0;
         }
 
         movableBot->current_segment_time += dt;
-        movableBot->current_velocities = movableBot->motion_library.getVelocityState(
-            movableBot->currentProfile, movableBot->current_segment_time);
+        movableBot->current_velocities =
+            movableBot->motion_library.getVelocityState(
+                movableBot->currentProfile, movableBot->current_segment_time);
 
         double dx = movableBot->current_velocities.vx * dt;
         double dy = movableBot->current_velocities.vy * dt;
-        double dtheta = glm::degrees(movableBot->current_velocities.vtheta * dt);
+        double dtheta =
+            glm::degrees(movableBot->current_velocities.vtheta * dt);
 
         movableBot->position.x += dx;
         movableBot->position.y += dy;
         movableBot->rotation += dtheta;
         movableBot->rotation = std::fmod(movableBot->rotation, 360.0f);
-        if (movableBot->rotation < 0.0f) movableBot->rotation += 360.0f;
+        if (movableBot->rotation < 0.0f)
+          movableBot->rotation += 360.0f;
 
         if (ball->owner == movableBot) {
           ball->position.x += dx;
@@ -323,23 +413,30 @@ void Game::UpdateAutoStrategy(GameObject* movableBot, double dt) {
           }
         }
 
-        if (movableBot->position.x < 50.0f) movableBot->position.x = 50.0f;
-        if (movableBot->position.x > SystemConstants::screen_width - movableBot->size.x - 50.0f)
-          movableBot->position.x = SystemConstants::screen_width - movableBot->size.x - 50.0f;
-        if (movableBot->position.y < 30.0f) movableBot->position.y = 30.0f;
-        if (movableBot->position.y > SystemConstants::screen_height - movableBot->size.y - 30.0f)
-          movableBot->position.y = SystemConstants::screen_height - movableBot->size.y - 30.0f;
+        if (movableBot->position.x < 50.0f)
+          movableBot->position.x = 50.0f;
+        if (movableBot->position.x >
+            SystemConstants::screen_width - movableBot->size.x - 50.0f)
+          movableBot->position.x =
+              SystemConstants::screen_width - movableBot->size.x - 50.0f;
+        if (movableBot->position.y < 30.0f)
+          movableBot->position.y = 30.0f;
+        if (movableBot->position.y >
+            SystemConstants::screen_height - movableBot->size.y - 30.0f)
+          movableBot->position.y =
+              SystemConstants::screen_height - movableBot->size.y - 30.0f;
       }
     }
   }
 }
 
-void Game::UpdateManualMotion(GameObject* robot, double dt) {
-  if (!robot->currentProfile.valid) return;
+void Game::UpdateManualMotion(GameObject *robot, double dt) {
+  if (!robot->currentProfile.valid)
+    return;
 
   robot->current_segment_time += dt;
-  robot->current_velocities =
-      robot->motion_library.getVelocityState(robot->currentProfile, robot->current_segment_time);
+  robot->current_velocities = robot->motion_library.getVelocityState(
+      robot->currentProfile, robot->current_segment_time);
 
   double dx = robot->current_velocities.vx * dt;
   double dy = robot->current_velocities.vy * dt;
@@ -356,7 +453,8 @@ void Game::ProcessDebugKeys() {
     is_debug_mode = !is_debug_mode;
     keys_processed[GLFW_KEY_J] = true;
     rrtx_planner.setDebugMode(is_debug_mode);
-    std::cout << "[INFO] [Game]: Algo Debug Mode " << (is_debug_mode ? "ON" : "OFF") << std::endl;
+    std::cout << "[INFO] [Game]: Algo Debug Mode "
+              << (is_debug_mode ? "ON" : "OFF") << std::endl;
   }
 
   if (keys[GLFW_KEY_M] && !keys_processed[GLFW_KEY_M]) {
@@ -373,28 +471,28 @@ void Game::ProcessDebugKeys() {
     is_strat_debug_mode = !is_strat_debug_mode;
     keys_processed[GLFW_KEY_N] = true;
     MainStrategy::setDebugMode(is_strat_debug_mode);
-    std::cout << "[INFO] [Game]: Strategy Debug Mode " << (is_strat_debug_mode ? "ON" : "OFF")
-              << std::endl;
+    std::cout << "[INFO] [Game]: Strategy Debug Mode "
+              << (is_strat_debug_mode ? "ON" : "OFF") << std::endl;
   }
 
   if (keys[GLFW_KEY_L] && !keys_processed[GLFW_KEY_L]) {
     is_auto_mode = !is_auto_mode;
     keys_processed[GLFW_KEY_L] = true;
-    std::cout << "[INFO] [Game]: Switched to " << (is_auto_mode ? "AUTO" : "MANUAL") << " mode."
-              << std::endl;
+    std::cout << "[INFO] [Game]: Switched to "
+              << (is_auto_mode ? "AUTO" : "MANUAL") << " mode." << std::endl;
     if (is_auto_mode) {
-      for (GameObject* p : team1_players) {
+      for (GameObject *p : team1_players) {
         p->current_target = glm::vec2(-10000.0f, -10000.0f);
       }
-      for (GameObject* p : team2_players) {
+      for (GameObject *p : team2_players) {
         p->current_target = glm::vec2(-10000.0f, -10000.0f);
       }
     }
   }
 }
 
-void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX, double posY,
-                              double theta) {
+void Game::ProcessPlayerInput(GameObject *Player, double dt, double posX,
+                              double posY, double theta) {
   glm::vec2 oldPosition = Player->position;
 
   bool isStuckToThisPlayer = ball->owner == Player;
@@ -429,27 +527,32 @@ void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX, double
         if (keys[GLFW_KEY_A]) {
           if (Player->position.x >= 50.0f) {
             Player->position.x -= velocity;
-            if (isStuckToThisPlayer) ball->position.x -= velocity;
-            ;
+            if (isStuckToThisPlayer)
+              ball->position.x -= velocity;
           }
         }
         if (keys[GLFW_KEY_D]) {
-          if (Player->position.x <= SystemConstants::screen_width - Player->size.x - 50.0f) {
+          if (Player->position.x <=
+              SystemConstants::screen_width - Player->size.x - 50.0f) {
             Player->position.x += velocity;
-            if (isStuckToThisPlayer) ball->position.x += velocity;
+            if (isStuckToThisPlayer)
+              ball->position.x += velocity;
           }
         }
 
         if (keys[GLFW_KEY_W]) {
           if (Player->position.y >= 30.0f) {
             Player->position.y -= velocity;
-            if (isStuckToThisPlayer) ball->position.y -= velocity;
+            if (isStuckToThisPlayer)
+              ball->position.y -= velocity;
           }
         }
         if (keys[GLFW_KEY_S]) {
-          if (Player->position.y <= SystemConstants::screen_height - Player->size.y - 30.0f) {
+          if (Player->position.y <=
+              SystemConstants::screen_height - Player->size.y - 30.0f) {
             Player->position.y += velocity;
-            if (isStuckToThisPlayer) ball->position.y += velocity;
+            if (isStuckToThisPlayer)
+              ball->position.y += velocity;
           }
         }
         if (keys[GLFW_KEY_C]) {
@@ -465,7 +568,8 @@ void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX, double
           Player->kick = 0.0f;
         }
 
-        // std::cout << "Player Position: (" << Player->position.x << ", " << Player->position.y
+        // std::cout << "Player Position: (" << Player->position.x << ", " <<
+        // Player->position.y
         // << ")" << std::endl;
 
         float rotation_velocity = GameConfig::player_rotation_velocity * dt;
@@ -480,7 +584,8 @@ void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX, double
         if (rot_change != 0.0f) {
           Player->rotation += rot_change;
           Player->rotation = std::fmod(Player->rotation, 360.0f);
-          if (Player->rotation < 0.0f) Player->rotation += 360.0f;
+          if (Player->rotation < 0.0f)
+            Player->rotation += 360.0f;
           if (isStuckToThisPlayer) {
             glm::vec2 player_center = Player->position + Player->radius;
             glm::vec2 ball_center = ball->position + ball->radius;
@@ -490,7 +595,8 @@ void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX, double
             float cos_a = cos(angle);
             float sin_a = sin(angle);
 
-            glm::vec2 new_diff(diff.x * cos_a - diff.y * sin_a, diff.x * sin_a + diff.y * cos_a);
+            glm::vec2 new_diff(diff.x * cos_a - diff.y * sin_a,
+                               diff.x * sin_a + diff.y * cos_a);
 
             ball->position = player_center + new_diff - ball->radius;
           }
@@ -503,33 +609,40 @@ void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX, double
       if (keys[GLFW_KEY_LEFT]) {
         if (Player->position.x >= 50.0f) {
           Player->position.x -= velocity;
-          if (isStuckToThisPlayer) ball->position.x -= velocity;
+          if (isStuckToThisPlayer)
+            ball->position.x -= velocity;
         }
       }
       if (keys[GLFW_KEY_RIGHT]) {
-        if (Player->position.x <= SystemConstants::screen_width - Player->size.x - 50.0f) {
+        if (Player->position.x <=
+            SystemConstants::screen_width - Player->size.x - 50.0f) {
           Player->position.x += velocity;
-          if (isStuckToThisPlayer) ball->position.x += velocity;
+          if (isStuckToThisPlayer)
+            ball->position.x += velocity;
         }
       }
 
       if (keys[GLFW_KEY_UP]) {
         if (Player->position.y >= 30.0f) {
           Player->position.y -= velocity;
-          if (isStuckToThisPlayer) ball->position.y -= velocity;
+          if (isStuckToThisPlayer)
+            ball->position.y -= velocity;
         }
       }
       if (keys[GLFW_KEY_DOWN]) {
-        if (Player->position.y <= SystemConstants::screen_height - Player->size.y - 30.0f) {
+        if (Player->position.y <=
+            SystemConstants::screen_height - Player->size.y - 30.0f) {
           Player->position.y += velocity;
-          if (isStuckToThisPlayer) ball->position.y += velocity;
+          if (isStuckToThisPlayer)
+            ball->position.y += velocity;
         }
       }
     }
   }
 
   if (dt > 0.0001) {
-    Player->velocity = (Player->position - oldPosition) / static_cast<float>(dt);
+    Player->velocity =
+        (Player->position - oldPosition) / static_cast<float>(dt);
   } else {
     Player->velocity = glm::vec2(0.0f, 0.0f);
   }
@@ -537,7 +650,8 @@ void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX, double
 
 void Game::ProcessMouseClickMovement() {
   // printing coordinates of the field where the mouse clicks
-  if (glfwGetMouseButton(this->game_window.gl_window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS) {
+  if (glfwGetMouseButton(this->game_window.gl_window, GLFW_MOUSE_BUTTON_LEFT) ==
+      GLFW_PRESS) {
     double xpos, ypos;
     glfwGetCursorPos(this->game_window.gl_window, &xpos, &ypos);
 
@@ -549,13 +663,13 @@ void Game::ProcessMouseClickMovement() {
   bang bang profiler to move there.
   */
   static bool prevLeftClick = false;
-  bool leftClick =
-      glfwGetMouseButton(this->game_window.gl_window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+  bool leftClick = glfwGetMouseButton(this->game_window.gl_window,
+                                      GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
   if (!prevLeftClick && leftClick && !is_auto_mode) {
     double xpos, ypos;
     glfwGetCursorPos(this->game_window.gl_window, &xpos, &ypos);
 
-    GameObject* robot = team1_players[0];
+    GameObject *robot = team1_players[0];
     robot->current_target = glm::vec2(xpos, ypos);
 
     Motion::Point start{robot->position.x, robot->position.y};
@@ -569,7 +683,7 @@ void Game::ProcessMouseClickMovement() {
   prevLeftClick = leftClick;
 }
 
-void Game::HandleBallCollision(GameObject* player) {
+void Game::HandleBallCollision(GameObject *player) {
   Collision result = CheckCollision(*ball, *player);
   if (std::get<0>(result)) {
     glm::vec2 diff = std::get<2>(result);
@@ -593,8 +707,9 @@ void Game::HandleBallCollision(GameObject* player) {
   }
 }
 
-void Game::HandleBotCollision(GameObject* p1, GameObject* p2) {
-  if (p1 == p2) return;
+void Game::HandleBotCollision(GameObject *p1, GameObject *p2) {
+  if (p1 == p2)
+    return;
   glm::vec2 c1 = p1->position + p1->radius;
   glm::vec2 c2 = p2->position + p2->radius;
   glm::vec2 diff = c1 - c2;
@@ -611,5 +726,41 @@ void Game::HandleBotCollision(GameObject* p1, GameObject* p2) {
       p1->position += normal * (penetration / 2.0f);
       p2->position -= normal * (penetration / 2.0f);
     }
+  }
+}
+
+void Game::UpdateRandomRobotMovement(double dt) {
+  static double accumulate_dt;
+  accumulate_dt += dt;
+
+  if (accumulate_dt < 2.0f) {
+    return;
+  }
+
+  accumulate_dt -= 2.0f;
+
+  // For random coordinates
+  static std::random_device rd;
+  static std::mt19937 gen(rd());
+
+  std::uniform_real_distribution<double> xpos_gen(
+      0, SystemConstants::screen_width - 50);
+  std::uniform_real_distribution<double> ypos_gen(
+      0, SystemConstants::screen_height - 50);
+
+  for (int i = 0; i < team1_players.size(); i++) {
+    GameObject *robot = team1_players[i];
+
+    double xpos = xpos_gen(gen);
+    double ypos = ypos_gen(gen);
+
+    robot->current_target = glm::vec2(xpos, ypos);
+
+    Motion::Point start{robot->position.x, robot->position.y};
+    Motion::Point end{(double)xpos, ypos};
+
+    robot->currentProfile = robot->motion_library.generateProfile(
+        start, end, glm::radians(robot->rotation), robot->current_velocities);
+    robot->current_segment_time = 0.0f;
   }
 }

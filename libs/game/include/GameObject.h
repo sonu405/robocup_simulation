@@ -35,6 +35,7 @@ class GameObject {
 
   glm::vec2 Move(float dt, unsigned int window_width, unsigned int window_length);
   void Reset(glm::vec2 position, glm::vec2 velocity);
+  glm::vec2 GetCenter() const { return position + size * 0.5f; }
 
  private:
   glm::vec3 color;

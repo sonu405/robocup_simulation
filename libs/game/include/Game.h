@@ -5,10 +5,12 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include <unordered_map>
 #include <vector>
 
 #include "Algos.h"
 #include "GameObject.h"
+#include "LineRenderer.h"
 #include "MainStrategy.h"
 #include "PostProcessor.h"
 #include "ResourceManager.h"
@@ -52,6 +54,9 @@ class Game {
   void ProcessMouseClickMovement();
   void HandleBallCollision(GameObject* player);
   void HandleBotCollision(GameObject* p1, GameObject* p2);
+  // For random movement of all the robots; This is required for testing during writing of path 
+  // planning code.
+  void UpdateRandomRobotMovement(double dt);
 
   GameObject* ball;
   std::vector<GameObject*> team1_players;
@@ -63,6 +68,7 @@ class Game {
   unsigned int level;
   ResourceManager resource_manager;
   SpriteRenderer* renderer;
+  LineRenderer* line_renderer;
 
   // Algo
   AlgoName current_algo;

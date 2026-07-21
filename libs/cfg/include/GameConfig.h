@@ -23,6 +23,8 @@ struct GameConfig {
   static constexpr float obstacle_tolerance = 30.0f;
 
   // Motion Constraints
+
+  // remove these extras
   static constexpr double motion_max_speed_x = 300.0;
   static constexpr double motion_max_accel_x = 400.0;
   static constexpr double motion_max_decel_x = 400.0;
@@ -34,6 +36,10 @@ struct GameConfig {
   static constexpr double motion_max_speed_theta = 6.28;
   static constexpr double motion_max_accel_theta = 3.14;
   static constexpr double motion_max_decel_theta = 3.14;
+
+  static constexpr double robot_max_velocity = 300.0;
+  static constexpr double robot_max_acceleration = 400.0;
+  static constexpr double SpliceTrajectoryCutOff = 200.0;
 };
 
 #endif  // MOTION_CONFIG_H

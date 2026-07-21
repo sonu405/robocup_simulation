@@ -16,10 +16,11 @@ GameObject::GameObject()
       owner(nullptr),
       sticky(false),
       pass_through(false),
-      sprite() {}
+      sprite(),
+      last_chosen_intermediate_target(std::nullopt) {}
 
-GameObject::GameObject(glm::vec2 pos, glm::vec2 size, Texture2D sprite, bool isLock,
-                       glm::vec3 color, glm::vec2 velocity)
+GameObject::GameObject(glm::vec2 pos, glm::vec2 size, Texture2D sprite,
+                       bool isLock, glm::vec3 color, glm::vec2 velocity)
     : position(pos),
       size(size),
       velocity(velocity),
@@ -29,23 +30,27 @@ GameObject::GameObject(glm::vec2 pos, glm::vec2 size, Texture2D sprite, bool isL
       lock(isLock),
       charge(0.0f),
       is_solid(false),
-      Destroyed(false) {}
+      Destroyed(false),
+      last_chosen_intermediate_target(std::nullopt) {}
 
-GameObject::GameObject(glm::vec2 pos, float radius, glm::vec2 velocity, Texture2D sprite,
-                       bool isLock)
-    : GameObject(pos, glm::vec2(radius * 2.0f, radius * 2.0f), sprite, isLock, glm::vec3(1.0f),
-                 velocity) {
+GameObject::GameObject(glm::vec2 pos, float radius, glm::vec2 velocity,
+                       Texture2D sprite, bool isLock)
+    : GameObject(pos, glm::vec2(radius * 2.0f, radius * 2.0f), sprite, isLock,
+                 glm::vec3(1.0f), velocity) {
   this->radius = radius;
   this->owner = nullptr;
   this->sticky = false;
   this->pass_through = false;
+  this->last_chosen_intermediate_target = std::nullopt;
 }
 
 void GameObject::Draw(SpriteRenderer& renderer) {
-  renderer.DrawSprite(this->sprite, this->position, this->size, this->rotation, this->color);
+  renderer.DrawSprite(this->sprite, this->position, this->size, this->rotation,
+                      this->color);
 }
 
-glm::vec2 GameObject::Move(float dt, unsigned int window_width, unsigned int window_length) {
+glm::vec2 GameObject::Move(float dt, unsigned int window_width,
+                           unsigned int window_length) {
   if (owner == nullptr) {
     // Apply friction (linear deceleration)
     float speed = glm::length(velocity);

@@ -4,10 +4,10 @@
 
 #include <glm/glm.hpp>
 
-#include "GameConfig.h"
 #include "SpriteRenderer.h"
 #include "Texture.h"
 #include "motion.h"
+#include <optional>
 
 class GameObject {
  public:
@@ -25,6 +25,9 @@ class GameObject {
   double current_segment_time = 0.0;
   glm::vec2 current_target = glm::vec2(0.0f, 0.0f);
   Motion::VelocityState current_velocities{0.0, 0.0, 0.0};
+
+  // Needed by SpliceTrajectoryGenerator 
+  std::optional<glm::vec2> last_chosen_intermediate_target;
 
   GameObject();
   GameObject(glm::vec2 pos, float radius, glm::vec2 velocity, Texture2D sprite, bool isLock);

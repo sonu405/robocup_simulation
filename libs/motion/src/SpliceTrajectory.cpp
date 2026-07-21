@@ -1,0 +1,67 @@
+#include "SpliceTrajectory.h"
+
+#include <optional>
+#include <random>
+#include <vector>
+
+#include "GameConfig.h"
+#include "glm/detail/func_geometric.hpp"
+#include "glm/detail/type_vec.hpp"
+#include "motion.h"
+#include "trajectory.h"
+
+glm::vec2 SpliceTrajectory::positionAt(double t) const {
+  if (t < cutoff) {
+    return seg1_start_world_pos + seg1.positionAt(t);
+  }
+
+  // t - cutoff -> becasue seg2 wourld run from say 200 to total time, so its
+  // t (say 10) is (210 - 200).
+  return seg2_start_world_pos +
+         seg2.positionAt(std::min(t - cutoff, totalTime()));
+}
+
+glm::vec2 SpliceTrajectory::velocityAt(double t) const {
+  if (t < cutoff) {
+    return seg1.velocityAt(t);
+  }
+
+  return seg2.velocityAt(std::min(t - cutoff, totalTime()));
+}
+
+double SpliceTrajectory::totalTime() const { return cutoff + seg2.totalTime(); }
+
+
+// SPLICE TRAJECTORY GENERATOR
+
+glm::vec2 SpliceTrajectoryGen::sample_intermediate_target(glm::vec2 start,
+                                                          glm::vec2 target) {
+  glm::vec2 dist = target - start;
+  glm::vec2 dist_unit = dist / (glm::length(dist));
+  glm::vec2 perp(-dist.y, dist.x);  // perpendicular of dist unit vector
+
+  std::uniform_real_distribution<double> along_dist(0.0, glm::length(dist));
+  std::uniform_real_distribution<float> lateral_dist(-MAX_OFFSET, MAX_OFFSET);
+
+  float along = along_dist(gen);
+  float lateral = along_dist(gen);
+
+  return start + dist_unit * along + perp * lateral;
+}
+
+std::optional<SpliceTrajectory> SpliceTrajectoryGen::generate() {
+  if (this->intermediate_targets.empty()) return std::nullopt;
+
+  glm::vec2 inter_target = intermediate_targets.front();
+  intermediate_targets.pop_front();
+
+    // Generate the spliced trajectory
+    Synced2D seg1(req.start, inter_target, req.initial_vel);
+
+    glm::vec2 seg2_initial_pos = req.start + seg1.positionAt(req.cutoff);
+    Synced2D seg2(seg2_initial_pos, req.target, seg1.velocityAt(req.cutoff));
+
+    
+
+  return SpliceTrajectory(seg1, seg2, req.start);
+}

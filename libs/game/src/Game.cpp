@@ -8,7 +8,9 @@
 #include <vector>
 
 #include "GameObject.h"
+#include "ITrajectory.h"
 #include "LineRenderer.h"
+#include "SpliceTrajectory.h"
 #include "glm/detail/func_geometric.hpp"
 #include "glm/detail/type_vec.hpp"
 
@@ -25,7 +27,7 @@
 #endif
 
 #include "GameConfig.h"
-#include "Obstacle.h"
+#include "TrajectoryObstacle.h"
 #include "RRTX.h"
 #include "SystemCoordinates.h"
 
@@ -713,14 +715,51 @@ void Game::UpdateRandomRobotMovement(double dt) {
     robot->current_segment_time = 0.0f;
   }
 
-  // Look for collision of say robot 1 with every one of the other robots at
-  // dynamic steps.
+  // Look for collision of say robot 1 with every obstacle at dynamic steps
 
   for (int i = 0; i < team1_players.size(); i++) {
     GameObject* robot = team1_players[i];
-    if (isCollidingWithTeam(robot)) {
-      std::cout << "robot with index: " << i << " will collide!!" << std::endl;
+    if (!isCollidingWithTeam(robot)) {
+      // Use the simple straight line trajectory made earlier
+      return;
     }
+
+    std::cout << "robot with index: " << i << " will collide!!" << std::endl;
+
+    // Splice Trajectory
+    // 1. Generate 5 random points + last frame's cached intermediate target and
+    // sort them by angle betweeen current -> target and current -> candidate,
+    // smallest first
+    // - For each candidate, in that sorted order: Build the two-part
+    // trajectory: (current→candidate, truncated at 200ms) +
+    // (200ms-cutoff-state→final target). Run the full collision check (dynamic
+    // time-stepping) across this combined trajectory. If collision-free →
+    // accept this, stop, cache this candidate as "last chosen" for next frame,
+    // done.
+    //   If all 6 candidates fail → fallback: generate a trajectory that just
+    //   targets the
+    // robot's current position (effectively commands it to slow to a stop), so
+    // next frame gets a fresh attempt with a new random set.
+
+    SpliceTrajectoryGen::SpliceGenRequest spliceGenReq{
+        .start = glm::vec2(robot->position.x, robot->position.y),
+        .target = glm::vec2(robot->current_target.x, robot->current_target.y),
+        .initial_vel = glm::vec2(robot->current_velocities.vx,
+                                 robot->current_velocities.vy),
+        .last_chosen_intermediate_point =
+            robot->last_chosen_intermediate_target};
+
+    SpliceTrajectoryGen spliceGen(spliceGenReq);
+
+    while (auto spliceTraj = spliceGen.generate()) {
+      // Check if its valid
+      if (isColliding(robot, spliceTraj.value())) {
+        continue;
+      }
+    }
+
+    #warning implement: NO trajectory found. Full Break!!  
+
   }
 }
 
@@ -762,17 +801,16 @@ bool Game::isCollidingWithTeam(GameObject* robot) {
   double acc_time = robot->current_segment_time;
   double end_time = acc_time + robot->currentProfile.planar.totalTime();
 
-
   while (acc_time < end_time) {
     /*
     First, we need to determine the extra margin that is how much extra
     space/distance we must keep between the obstracle's boudary and our
     robot. Its calculated based on our speed (say of Robot 1) as
 
-    m = (min(v_max, v_t) / v_max)^2 * m_base
-    */
+    m = (min(v_max, v_t) / v_max)^2 * m_base */
     glm::vec2 currRobotVel = robot->currentProfile.planar.velocityAt(acc_time);
-    glm::vec2 robotPos = robot->currentProfile.planar.positionAt(acc_time) + robot->currentProfile.traj_start_world_pos;
+    glm::vec2 robotPos = robot->currentProfile.planar.positionAt(acc_time) +
+                         robot->currentProfile.traj_start_world_pos;
 
     double dist_margin = (std::min(robot_max_speed, glm::length(currRobotVel)) /
                           robot_max_speed);
@@ -787,7 +825,8 @@ bool Game::isCollidingWithTeam(GameObject* robot) {
       if (robot == obstacle_robot) continue;
 
       glm::vec2 obstacleRobotPos =
-          obstacle_robot->currentProfile.planar.positionAt(acc_time) + obstacle_robot->currentProfile.traj_start_world_pos;
+          obstacle_robot->currentProfile.planar.positionAt(acc_time) +
+          obstacle_robot->currentProfile.traj_start_world_pos;
 
       /*
       Now, we calculate the distance from other robots using
@@ -813,6 +852,58 @@ bool Game::isCollidingWithTeam(GameObject* robot) {
     // 0.2s = 200ms
     double time_step =
         std::clamp(closest_clearance / robot_max_speed, 0.05, 0.2);
+    acc_time += time_step;
+  }
+  return false;
+}
+
+bool Game::isCollisionOnTrajectory(GameObject* robot, TrajectoryObstacle* obstacle) {
+  float robot_max_speed =
+      GameConfig::motion_max_speed_x;  // x and y are same; TODO: correct the
+                                       // constants later
+
+  double acc_time = robot->current_segment_time;
+  double end_time = acc_time + robot->currentProfile.planar.totalTime();
+
+  while (acc_time < end_time) {
+    /*
+    First, we need to determine the extra margin that is how much extra
+    space/distance we must keep between the obstracle's boudary and our
+    robot. Its calculated based on our speed (say of Robot 1) as
+
+    m = (min(v_max, v_t) / v_max)^2 * m_base
+    */
+    glm::vec2 currRobotVel = robot->currentProfile.planar.velocityAt(acc_time);
+    glm::vec2 robotPos = robot->currentProfile.planar.positionAt(acc_time) +
+                         robot->currentProfile.traj_start_world_pos;
+
+    double dist_margin = (std::min(robot_max_speed, glm::length(currRobotVel)) /
+                          robot_max_speed);
+    dist_margin = dist_margin * dist_margin * 0.2;
+
+    glm::vec2 dynamicObstaclePos = obstacle->trajectory->positionAt(acc_time);
+
+    /*
+    Now, we calculate the distance from other robots using
+    | mag(robot_pos, target_pos) |
+    */
+    double raw_dist = glm::length(robotPos - dynamicObstaclePos);
+    double clearance =
+        raw_dist - dist_margin - (robot->radius + obstacle->radius);
+
+    if (clearance < 0.0) {
+      // DEBUG
+      // std::cout << "COLLISION predicted: t=" << acc_time
+      //           << " raw_dist=" << raw_dist << " margin=" << dist_margin
+      //           << " radiiSum=" << (robot->radius + obstacle_robot->radius)
+      //           << " clearance=" << clearance << "\n";
+      return true;
+    }
+
+    // Time_step after which we must look for collision in the obstacle
+    // robots trajectory Minimum time step: 0.05s = 50ms and max time step =
+    // 0.2s = 200ms
+    double time_step = std::clamp(clearance / robot_max_speed, 0.05, 0.2);
     acc_time += time_step;
   }
   return false;

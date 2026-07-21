@@ -5,16 +5,15 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-#include <unordered_map>
 #include <vector>
 
 #include "Algos.h"
 #include "GameObject.h"
 #include "LineRenderer.h"
 #include "MainStrategy.h"
-#include "PostProcessor.h"
 #include "ResourceManager.h"
 #include "Window.h"
+#include "TrajectoryObstacle.h"
 
 enum GameState { GAME_ACTIVE, GAME_MENU, GAME_WIN };
 
@@ -59,6 +58,7 @@ class Game {
   void UpdateRandomRobotMovement(double dt);
   void generateRandomTargetsForRobots(double dt);
   bool isCollidingWithTeam(GameObject* robot);
+  bool isCollisionOnTrajectory(GameObject* robot, TrajectoryObstacle* trajectory);
 
   GameObject* ball;
   std::vector<GameObject*> team1_players;

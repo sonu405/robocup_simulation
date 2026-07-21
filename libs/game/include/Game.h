@@ -57,6 +57,8 @@ class Game {
   // For random movement of all the robots; This is required for testing during writing of path 
   // planning code.
   void UpdateRandomRobotMovement(double dt);
+  void generateRandomTargetsForRobots(double dt);
+  bool isCollidingWithTeam(GameObject* robot);
 
   GameObject* ball;
   std::vector<GameObject*> team1_players;

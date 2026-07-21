@@ -29,6 +29,7 @@ class Motion {
   struct GeneratedProfile {
     Synced2D planar;
     SingleDOF theta;
+    glm::vec2 traj_start_world_pos;
     bool valid = false;
     double totalTime = 0;
   };
@@ -43,21 +44,12 @@ class Motion {
   // Get the velocity at time t for a generated profile
   VelocityState getVelocityState(const GeneratedProfile& profile, double t);
 
+  glm::vec2 getPositionAt(const GeneratedProfile& p, double t);
  private:
   struct KinematicState {
     double velocity;
     double distance;
   };
-
-  const MotionConstraints xDirectionConstraints = {
-      GameConfig::motion_max_speed_x, GameConfig::motion_max_accel_x,
-      GameConfig::motion_max_decel_x};
-  const MotionConstraints yDirectionConstraints = {
-      GameConfig::motion_max_speed_y, GameConfig::motion_max_accel_y,
-      GameConfig::motion_max_decel_y};
-  const MotionConstraints thetaDirectionConstraints = {
-      GameConfig::motion_max_speed_theta, GameConfig::motion_max_accel_theta,
-      GameConfig::motion_max_decel_theta};
 };
 
 #endif  // MOTION_H

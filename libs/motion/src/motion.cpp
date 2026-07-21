@@ -34,9 +34,6 @@ Motion::GeneratedProfile Motion::generateProfile(
     Point start, Point end, double current_theta,
     VelocityState initial_velocity) {
 
-    // Debug
-std::cout << "generateProfile this = " << this << '\n';
-
   // TODO: We don't need different x and y max accel and speed because the
   // algorithm only needs one. because, we can't make x faster than y anyway in
   // our physical robot.
@@ -55,8 +52,9 @@ std::cout << "generateProfile this = " << this << '\n';
   return GeneratedProfile {
     .planar = planar,
     .theta = thetaDOF,
+    .traj_start_world_pos = glm::vec2(start.x, start.y),
     .valid = true,
-    .totalTime = planar.totalTime()
+    .totalTime = planar.totalTime(),
   };
 }
 
@@ -71,4 +69,8 @@ Motion::VelocityState Motion::getVelocityState(const GeneratedProfile& p,
   v.vtheta = p.theta.velocityAt(t);
 
   return v;
+}
+
+glm::vec2 Motion::getPositionAt(const GeneratedProfile& p, double t) {
+  return p.planar.positionAt(t);
 }

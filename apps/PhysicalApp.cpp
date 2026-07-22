@@ -5,6 +5,7 @@
 #include "HostComm.h"
 #include "CameraComm.h"
 #include "OmniKinematics.h"
+#include "RobotWheelConfig.h"
 #include "Timing.h"
 #include "Transmitter.h"
 
@@ -91,6 +92,7 @@ class Host {
  private:
   Game soccer;
   HostComm host_comm;
+  OmniKinematics kinematics{RobotWheelConfig::configs, MotorConstants::w_max};
 
   // Timing
   Clock::time_point t_current, t_last;

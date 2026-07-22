@@ -3,6 +3,7 @@
 #include "Game.h"
 #include "HostComm.h"
 #include "OmniKinematics.h"
+#include "RobotWheelConfig.h"
 #include "Transmitter.h"
 
 using Clock = std::chrono::steady_clock;
@@ -19,7 +20,7 @@ int main() {
     double dt = t_current - t_last;
     t_last = t_current;
 
-    soccer.ProcessInput(dt,50,30, 0);
+    soccer.ProcessInput(dt, 50, 30, 0);
     soccer.Update(dt);
   }
 

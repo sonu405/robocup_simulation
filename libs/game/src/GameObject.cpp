@@ -1,11 +1,18 @@
 #include "GameObject.h"
+#include <memory>
 
 #include "GameConfig.h"
+#include "LinearTrajectory.h"
+#include "memory"
+
+using glm::vec2;
+using std::make_unique;
 
 GameObject::GameObject()
     : position(0.0f, 0.0f),
       size(1.0f, 1.0f),
       velocity(0.0f),
+      ang_vel(0.0f),
       color(1.0f),
       charge(0.0f),
       rotation(0.0f),
@@ -17,13 +24,17 @@ GameObject::GameObject()
       sticky(false),
       pass_through(false),
       sprite(),
-      last_chosen_intermediate_target(std::nullopt) {}
+      last_chosen_intermediate_target(std::nullopt) {
+  trajectory = make_unique<LinearTrajectory>(
+      LinearTrajectory(position, position, rotation, velocity, ang_vel));
+}
 
-GameObject::GameObject(glm::vec2 pos, glm::vec2 size, Texture2D sprite,
-                       bool isLock, glm::vec3 color, glm::vec2 velocity)
+GameObject::GameObject(vec2 pos, vec2 size, Texture2D sprite, bool isLock,
+                       glm::vec3 color, vec2 velocity)
     : position(pos),
       size(size),
       velocity(velocity),
+      ang_vel(0.0f),
       color(color),
       rotation(0.0f),
       sprite(sprite),
@@ -31,17 +42,24 @@ GameObject::GameObject(glm::vec2 pos, glm::vec2 size, Texture2D sprite,
       charge(0.0f),
       is_solid(false),
       Destroyed(false),
-      last_chosen_intermediate_target(std::nullopt) {}
+      last_chosen_intermediate_target(std::nullopt) {
+  trajectory = make_unique<LinearTrajectory>(
+      LinearTrajectory(position, position, rotation, velocity, ang_vel));
+}
 
-GameObject::GameObject(glm::vec2 pos, float radius, glm::vec2 velocity,
-                       Texture2D sprite, bool isLock)
-    : GameObject(pos, glm::vec2(radius * 2.0f, radius * 2.0f), sprite, isLock,
+GameObject::GameObject(vec2 pos, float radius, vec2 velocity, Texture2D sprite,
+                       bool isLock)
+    : GameObject(pos, vec2(radius * 2.0f, radius * 2.0f), sprite, isLock,
                  glm::vec3(1.0f), velocity) {
   this->radius = radius;
   this->owner = nullptr;
   this->sticky = false;
   this->pass_through = false;
   this->last_chosen_intermediate_target = std::nullopt;
+  this->ang_vel = 0.0f;
+
+  trajectory = make_unique<LinearTrajectory>(
+      LinearTrajectory(position, position, rotation, velocity, ang_vel));
 }
 
 void GameObject::Draw(SpriteRenderer& renderer) {
@@ -49,8 +67,8 @@ void GameObject::Draw(SpriteRenderer& renderer) {
                       this->color);
 }
 
-glm::vec2 GameObject::Move(float dt, unsigned int window_width,
-                           unsigned int window_length) {
+vec2 GameObject::Move(float dt, unsigned int window_width,
+                      unsigned int window_length) {
   if (owner == nullptr) {
     // Apply friction (linear deceleration)
     float speed = glm::length(velocity);
@@ -81,10 +99,13 @@ glm::vec2 GameObject::Move(float dt, unsigned int window_width,
   return position;
 }
 
-void GameObject::Reset(glm::vec2 position, glm::vec2 velocity) {
+void GameObject::Reset(vec2 position, vec2 velocity) {
   this->position = position;
   this->velocity = velocity;
   this->owner = nullptr;
   this->sticky = false;
   this->pass_through = false;
+
+  trajectory = make_unique<LinearTrajectory>(
+      LinearTrajectory(position, position, rotation, velocity, ang_vel));
 }

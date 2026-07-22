@@ -56,8 +56,8 @@ class Game {
   // For random movement of all the robots; This is required for testing during writing of path 
   // planning code.
   void UpdateRandomRobotMovement(double dt);
-  void generateRandomTargetsForRobots(double dt);
-  bool isCollidingWithTeam(GameObject* robot);
+  void generateRandomTrajectoriesForRobots(double dt);
+  // bool isCollidingWithTeam(GameObject* robot);
   bool isCollisionOnTrajectory(GameObject* robot, TrajectoryObstacle* trajectory);
 
   GameObject* ball;

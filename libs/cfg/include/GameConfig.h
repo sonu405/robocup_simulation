@@ -25,21 +25,12 @@ struct GameConfig {
   // Motion Constraints
 
   // remove these extras
-  static constexpr double motion_max_speed_x = 300.0;
-  static constexpr double motion_max_accel_x = 400.0;
-  static constexpr double motion_max_decel_x = 400.0;
-
-  static constexpr double motion_max_speed_y = 300.0;
-  static constexpr double motion_max_accel_y = 400.0;
-  static constexpr double motion_max_decel_y = 400.0;
-
-  static constexpr double motion_max_speed_theta = 6.28;
-  static constexpr double motion_max_accel_theta = 3.14;
-  static constexpr double motion_max_decel_theta = 3.14;
-
   static constexpr double robot_max_velocity = 300.0;
   static constexpr double robot_max_acceleration = 400.0;
   static constexpr double SpliceTrajectoryCutOff = 200.0;
+
+  static constexpr double robot_max_ang_velocity = 6.28;
+  static constexpr double robot_max_ang_acceleration = 3.14;
 };
 
 #endif  // MOTION_CONFIG_H

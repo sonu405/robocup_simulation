@@ -1,17 +1,18 @@
-
 #ifndef GAMEOBJECT_H
 #define GAMEOBJECT_H
 
 #include <glm/glm.hpp>
 
+#include "ITrajectory.h"
 #include "SpriteRenderer.h"
 #include "Texture.h"
-#include "motion.h"
 #include <optional>
+#include <memory>
 
 class GameObject {
  public:
   glm::vec2 position, size, velocity;
+  float ang_vel;
   float rotation;
   bool lock;
   float radius;
@@ -20,11 +21,8 @@ class GameObject {
   GameObject* owner;
 
   // Motion tracking
-  Motion motion_library;
-  Motion::GeneratedProfile currentProfile;
+  std::unique_ptr<ITrajectory> trajectory;
   double current_segment_time = 0.0;
-  glm::vec2 current_target = glm::vec2(0.0f, 0.0f);
-  Motion::VelocityState current_velocities{0.0, 0.0, 0.0};
 
   // Needed by SpliceTrajectoryGenerator 
   std::optional<glm::vec2> last_chosen_intermediate_target;

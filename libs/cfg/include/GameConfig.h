@@ -9,7 +9,7 @@
 */
 struct GameConfig {
   static constexpr float player_radius = 18.5f;
-  static constexpr float player_velocity = 300.0f;
+  static constexpr float player_velocity = 50.0f;
   static constexpr float player_rotation_velocity = 360.0f;
   static constexpr std::pair<float, float> initial_ball_velocity =
       std::pair<float, float>(150.0f, 150.0f);
@@ -36,4 +36,4 @@ struct GameConfig {
   static constexpr double motion_max_decel_theta = 3.14;
 };
 
-#endif // MOTION_CONFIG_H
+#endif  // MOTION_CONFIG_H

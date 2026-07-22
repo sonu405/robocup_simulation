@@ -430,6 +430,7 @@ void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX, double
           if (Player->position.x >= 50.0f) {
             Player->position.x -= velocity;
             if (isStuckToThisPlayer) ball->position.x -= velocity;
+            ;
           }
         }
         if (keys[GLFW_KEY_D]) {

@@ -25,18 +25,22 @@ class SpliceTrajectory : public ITrajectory {
 
   vec2 intermediate_target;
 
+  double start_time;
+
  public:
-  SpliceTrajectory(Synced2D& seg1, Synced2D& seg2, glm::vec2 start,
-                   glm::vec2 end, SingleDOF thetaDOF,
+  SpliceTrajectory(Synced2D& seg1, Synced2D& seg2, double start_time,
+                   glm::vec2 start, glm::vec2 end, SingleDOF thetaDOF,
                    vec2 intermediate_target,
                    double cutoff = GameConfig::SpliceTrajectoryCutOff)
-      : seg1(seg1), seg2(seg2), thetaDOF(thetaDOF),
-     intermediate_target(intermediate_target),
-     cutoff(cutoff) 
-       {
+      : seg1(seg1),
+        seg2(seg2),
+        thetaDOF(thetaDOF),
+        intermediate_target(intermediate_target),
+        cutoff(cutoff),
+        start_time(start_time) {
     seg1_start = start;
     // TODO: remove and instead bring from Generator as it already computes this
-    seg2_start = start + seg1.positionAt(cutoff); 
+    seg2_start = start + seg1.positionAt(cutoff);
     this->end = end;
   }
 
@@ -69,14 +73,16 @@ class SpliceTrajectoryGen {
     double initial_ang_vel;
     std::optional<glm::vec2> last_chosen_intermediate_point;
     double cutoff = GameConfig::SpliceTrajectoryCutOff;
+    double start_time;  // global sim clock time
+    std::mt19937& random_gen;
   };
 
-  std::mt19937 gen;
+  std::mt19937& gen;
   SpliceGenRequest req;
 
   std::deque<glm::vec2> intermediate_targets;
 
-  SpliceTrajectoryGen(SpliceGenRequest& req) : req(req) {
+  SpliceTrajectoryGen(SpliceGenRequest& req) : req(req), gen(req.random_gen) {
     // Generate 5 random ponits between start and target for intermediate
     // points.
     if (req.last_chosen_intermediate_point) {

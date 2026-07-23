@@ -31,6 +31,19 @@ struct GameConfig {
 
   static constexpr double robot_max_ang_velocity = 6.28;
   static constexpr double robot_max_ang_acceleration = 3.14;
+
+  // Used for the Two Phase Ball Model's trajectory 
+  // Use the below onces after calibrating in m/s the entire game.
+  // DO NOT REMOVE THESE 
+  // static constexpr double a_slide = -2.5;  // m/s^2
+  // static constexpr double a_roll = -0.3;   // m/s^2
+
+  // Testing values.
+  static constexpr double ball_a_slide = -50;  // m/s^2
+  static constexpr double ball_a_roll = -20;   // m/s^2
+
+  static constexpr double REPLAN_HORIZON = 5;
+  static constexpr double robot_distance_margin = 0.5; // Tigers: 0.2
 };
 
 #endif  // MOTION_CONFIG_H

@@ -14,6 +14,8 @@
 #include "ResourceManager.h"
 #include "Window.h"
 #include "TrajectoryObstacle.h"
+#include "Robot.h"
+#include <random>
 
 enum GameState { GAME_ACTIVE, GAME_MENU, GAME_WIN };
 
@@ -35,7 +37,7 @@ class Game {
 
   bool Running();
 
-  const std::vector<GameObject*>& GetTeam1Players() const;
+  const std::vector<Robot*>& GetTeam1Players() const;
 
  private:
   void Init();
@@ -63,8 +65,8 @@ class Game {
   void HandleBallMotion(double dt);
 
   GameObject* ball;
-  std::vector<GameObject*> team1_players;
-  std::vector<GameObject*> team2_players;
+  std::vector<Robot*> team1_players;
+  std::vector<Robot*> team2_players;
   GameState state;
 
   // Graphics
@@ -84,6 +86,8 @@ class Game {
 
   // Global Clock for trajectories
   double sim_clock = 0;
+
+  std::mt19937 random_gen{std::random_device{}()};
 };
 
 #endif

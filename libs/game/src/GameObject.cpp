@@ -8,7 +8,7 @@
 using glm::vec2;
 using std::make_unique;
 
-GameObject::GameObject()
+GameObject::GameObject(double sim_clock)
     : position(0.0f, 0.0f),
       size(1.0f, 1.0f),
       velocity(0.0f),
@@ -24,12 +24,13 @@ GameObject::GameObject()
       sticky(false),
       pass_through(false),
       sprite(),
-      last_chosen_intermediate_target(std::nullopt) {
+      last_chosen_intermediate_target(std::nullopt),
+      sim_clock(sim_clock) {
   trajectory = make_unique<LinearTrajectory>(
-      LinearTrajectory(position, position, rotation, velocity, ang_vel));
+      LinearTrajectory(sim_clock, position, position, rotation, velocity, ang_vel));
 }
 
-GameObject::GameObject(vec2 pos, vec2 size, Texture2D sprite, bool isLock,
+GameObject::GameObject(double sim_clock, vec2 pos, vec2 size, Texture2D sprite, bool isLock,
                        glm::vec3 color, vec2 velocity)
     : position(pos),
       size(size),
@@ -43,14 +44,15 @@ GameObject::GameObject(vec2 pos, vec2 size, Texture2D sprite, bool isLock,
       is_solid(false),
       Destroyed(false),
       owner(nullptr),
-      last_chosen_intermediate_target(std::nullopt) {
+      last_chosen_intermediate_target(std::nullopt),
+      sim_clock(sim_clock) {
   trajectory = make_unique<LinearTrajectory>(
-      LinearTrajectory(position, position, rotation, velocity, ang_vel));
+      LinearTrajectory(sim_clock, position, position, rotation, velocity, ang_vel));
 }
 
-GameObject::GameObject(vec2 pos, float radius, vec2 velocity, Texture2D sprite,
+GameObject::GameObject(double sim_clock, vec2 pos, float radius, vec2 velocity, Texture2D sprite,
                        bool isLock)
-    : GameObject(pos, vec2(radius * 2.0f, radius * 2.0f), sprite, isLock,
+    : GameObject(sim_clock, pos, vec2(radius * 2.0f, radius * 2.0f), sprite, isLock,
                  glm::vec3(1.0f), velocity) {
   this->radius = radius;
   this->owner = nullptr;
@@ -60,7 +62,7 @@ GameObject::GameObject(vec2 pos, float radius, vec2 velocity, Texture2D sprite,
   this->ang_vel = 0.0f;
 
   trajectory = make_unique<LinearTrajectory>(
-      LinearTrajectory(position, position, rotation, velocity, ang_vel));
+      LinearTrajectory(sim_clock, position, position, rotation, velocity, ang_vel));
 }
 
 void GameObject::Draw(SpriteRenderer& renderer) {
@@ -108,5 +110,5 @@ void GameObject::Reset(vec2 position, vec2 velocity) {
   this->pass_through = false;
 
   trajectory = make_unique<LinearTrajectory>(
-      LinearTrajectory(position, position, rotation, velocity, ang_vel));
+      LinearTrajectory(sim_clock ,position, position, rotation, velocity, ang_vel));
 }

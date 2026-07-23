@@ -12,21 +12,25 @@
 using glm::vec2;
 
 vec2 SpliceTrajectory::positionAt(double t) const {
+  t = t - start_time; // elapsed time
+
   if (t < cutoff) {
     return seg1_start + seg1.positionAt(t);
   }
 
   // t - cutoff -> becasue seg2 wourld run from say 200 to total time, so its
   // t (say 10) is (210 - 200).
-  return seg2_start + seg2.positionAt(std::min(t - cutoff, totalTime()));
+  return seg2_start + seg2.positionAt(std::min(t - cutoff, seg2.totalTime()));
 }
 
 vec2 SpliceTrajectory::velocityAt(double t) const {
+  t = t - start_time; // elapsed time
+
   if (t < cutoff) {
     return seg1.velocityAt(t);
   }
 
-  return seg2.velocityAt(std::min(t - cutoff, totalTime()));
+  return seg2.velocityAt(std::min(t - cutoff, seg2.totalTime()));
 }
 
 double SpliceTrajectory::totalTime() const { return cutoff + seg2.totalTime(); }
@@ -70,13 +74,14 @@ std::optional<SpliceTrajectory> SpliceTrajectoryGen::generate() {
   SingleDOF thetaDOF(req.rotation, req.target_rotation, req.initial_ang_vel, 
   GameConfig::robot_max_ang_velocity, GameConfig::robot_max_ang_acceleration);
 
-  return SpliceTrajectory(seg1, seg2, req.start, req.target, thetaDOF, inter_target);
+  return SpliceTrajectory(seg1, seg2, req.start_time, req.start, req.target, thetaDOF, inter_target);
 }
 
 vec2 SpliceTrajectory::getStart() const { return seg1_start; }
 vec2 SpliceTrajectory::getEnd() const { return end; }
 
 double SpliceTrajectory::angVelocityAt(double t) const {
+  t = t - start_time; // elapsed time
   return thetaDOF.velocityAt(t);
 }
 

@@ -19,6 +19,7 @@ class GameObject {
   float charge;
   float kick;  // 1.0f = kick requested, 0.0f = idle
   GameObject* owner;
+  double sim_clock;
 
   // Motion tracking
   std::unique_ptr<ITrajectory> trajectory;
@@ -27,9 +28,9 @@ class GameObject {
   // Needed by SpliceTrajectoryGenerator 
   std::optional<glm::vec2> last_chosen_intermediate_target;
 
-  GameObject();
-  GameObject(glm::vec2 pos, float radius, glm::vec2 velocity, Texture2D sprite, bool isLock);
-  GameObject(glm::vec2 pos, glm::vec2 size, Texture2D sprite, bool isLock,
+  GameObject(double sim_clock);
+  GameObject(double sim_clock,glm::vec2 pos, float radius, glm::vec2 velocity, Texture2D sprite, bool isLock);
+  GameObject(double sim_clock,glm::vec2 pos, glm::vec2 size, Texture2D sprite, bool isLock,
              glm::vec3 color = glm::vec3(1.0f), glm::vec2 velocity = glm::vec2(0.0f, 0.0f));
 
   virtual void Draw(SpriteRenderer& renderer);

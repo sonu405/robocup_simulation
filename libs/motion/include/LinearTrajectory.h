@@ -8,19 +8,21 @@
 using glm::vec2;
 
 class LinearTrajectory : public ITrajectory {
-  glm::vec2 start;
-  glm::vec2 end;
+  glm::vec2 start_pos;
+  glm::vec2 end_pos;
 
   Synced2D planar;
   SingleDOF thetaDOF;
 
+  double start_time; // global time, whne the trajectory started.
  public:
-  LinearTrajectory(vec2 start, vec2 target, double current_theta,
+  LinearTrajectory(double start_time, vec2 start_pos, vec2 target, double current_theta,
                    vec2 initial_vel, double initial_ang_vel) {
-    this->start = start;
-    this->end = target;
+    this->start_pos = start_pos;
+    this->end_pos = target;
+    this->start_time = start_time;
 
-    planar = Synced2D(start, end, initial_vel, GameConfig::robot_max_velocity,
+    planar = Synced2D(start_pos, end_pos, initial_vel, GameConfig::robot_max_velocity,
                       GameConfig::robot_max_acceleration);
 
     #warning TODO: Handle theta later as well;

@@ -2,9 +2,7 @@
 
 #include <algorithm>
 #include <iostream>
-#include <limits>
 #include <memory>
-#include <numeric>
 #include <random>
 #include <vector>
 
@@ -13,7 +11,9 @@
 #include "ITrajectory.h"
 #include "LineRenderer.h"
 #include "LinearTrajectory.h"
+#include "Robot.h"
 #include "SpliceTrajectory.h"
+#include "SystemConstants.h"
 #include "TrajectoryObstacle.h"
 #include "glm/detail/func_geometric.hpp"
 #include "glm/detail/type_vec.hpp"
@@ -80,53 +80,53 @@ void Game::ObjectPosInit() {
       vec2(SystemConstants::screen_width * 0.1f,
            SystemConstants::screen_height * 0.1f - GameConfig::player_radius));
   player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.8f,
+      vec2(SystemConstants::screen_width * 0.4f,
            SystemConstants::screen_height * 0.2f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.7f,
-  //          SystemConstants::screen_height * 0.3f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.6f,
-  //          SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.5f,
-  //          SystemConstants::screen_height * 0.5f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.4f,
-  //          SystemConstants::screen_height * 0.6f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.3f,
-  //          SystemConstants::screen_height * 0.7f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.7f,
-  //          SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.95f,
-  //          SystemConstants::screen_height * 0.9f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.1f,
-  //          SystemConstants::screen_height * 0.05f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.95f,
-  //          SystemConstants::screen_height * 0.9f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.1f,
-  //          SystemConstants::screen_height * 0.05f - GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.7f,
+           SystemConstants::screen_height * 0.3f - GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.6f,
+           SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.5f,
+           SystemConstants::screen_height * 0.5f - GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.4f,
+           SystemConstants::screen_height * 0.6f - GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.3f,
+           SystemConstants::screen_height * 0.7f - GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.7f,
+           SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.95f,
+           SystemConstants::screen_height * 0.9f - GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.1f,
+           SystemConstants::screen_height * 0.05f - GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.95f,
+           SystemConstants::screen_height * 0.9f - GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.1f,
+           SystemConstants::screen_height * 0.05f - GameConfig::player_radius));
 
   for (int i = 0; i < player_positions.size(); i++) {
-    GameObject* p = new GameObject(
-        player_positions[i], GameConfig::player_radius,
+    Robot* p = new Robot(
+        sim_clock, player_positions[i], GameConfig::player_radius,
         vec2(GameConfig::player_velocity, GameConfig::player_velocity),
         resource_manager.GetTexture("robot"), false);
 
-    team1_players.push_back(p);
+    team1_players.push_back((Robot*)p);
   }
 
   // Ball
   vec2 ballPos = player_positions[0] +
                  vec2(GameConfig::player_radius * 2.0f + 5.0f,
                       GameConfig::player_radius - GameConfig::ball_radius);
-  ball = new GameObject(ballPos, GameConfig::ball_radius,
+  ball = new GameObject(sim_clock, ballPos, GameConfig::ball_radius,
                         vec2(GameConfig::initial_ball_velocity.first,
                              GameConfig::initial_ball_velocity.second),
                         resource_manager.GetTexture("face"), true);
@@ -186,7 +186,7 @@ void Game::UpdateSimulation(double dt) {
   sim_clock += dt;
   HandleManualKick();
 
-  HandleBallMotion(dt); // For testing right now
+  HandleBallMotion(dt);  // For testing right now
 
   // ball->Move(dt, SystemConstants::screen_width,
   // SystemConstants::screen_height);
@@ -204,7 +204,7 @@ void Game::UpdateSimulation(double dt) {
   //     UpdateManualMotion(movableBot, dt);
   // }
 
-  // This one generates initial linear trajectories
+  // This generates trajectories for robot movement
   UpdateRandomRobotMovement(dt);
 
   for (auto* robot : team1_players) {
@@ -228,10 +228,8 @@ void Game::ProcessInput(double dt, double posX, double posY, double theta) {
   ProcessDebugKeys();
   ProcessMouseClickMovement();
 
-  for (GameObject* p : team1_players)
-    ProcessPlayerInput(p, dt, posX, posY, theta);
-  for (GameObject* p : team2_players)
-    ProcessPlayerInput(p, dt, posX, posY, theta);
+  for (Robot* p : team1_players) ProcessPlayerInput(p, dt, posX, posY, theta);
+  for (Robot* p : team2_players) ProcessPlayerInput(p, dt, posX, posY, theta);
 }
 
 void Game::Render() {
@@ -313,13 +311,14 @@ void Game::DoCollisions() {
     }
   }
 
+#warning make new trajectories on collision instead of the current logic.
   for (GameObject* p : team1_players) HandleBallCollision(p);
   for (GameObject* p : team2_players) HandleBallCollision(p);
 }
 
 void Game::SetCurrentAlgo(AlgoName algo) { current_algo = algo; }
 
-const std::vector<GameObject*>& Game::GetTeam1Players() const {
+const std::vector<Robot*>& Game::GetTeam1Players() const {
   return team1_players;
 }
 
@@ -335,20 +334,17 @@ void Game::HandleManualKick() {
   // }
 
   if (keys[GLFW_KEY_K]) {
-    std::cout << "K KEY PRESSED FOR KICK\r\n"; 
-    ball->trajectory = std::make_unique<BallTrajectory>(
-      BallTrajectory(sim_clock, 20, ball->position, vec2(1.0f,0.1f), ball->radius)
-    ); 
+    std::cout << "K KEY PRESSED FOR KICK\r\n";
+    ball->trajectory = std::make_unique<BallTrajectory>(BallTrajectory(
+        sim_clock, 80, ball->position, vec2(1.0f, 1.0f), ball->radius));
   }
 }
 
 void Game::UpdateManualMotion(GameObject* robot, double dt) {
 #warning : Check if the velocities are in world frame or local frame;
 
-  robot->current_segment_time += dt;
-  robot->velocity = robot->trajectory->velocityAt(robot->current_segment_time);
-  robot->ang_vel =
-      robot->trajectory->angVelocityAt(robot->current_segment_time);
+  robot->velocity = robot->trajectory->velocityAt(sim_clock);
+  robot->ang_vel = robot->trajectory->angVelocityAt(sim_clock);
 
   robot->position += (float)dt * robot->velocity;
   robot->rotation += glm::degrees(robot->ang_vel * dt);
@@ -570,9 +566,8 @@ void Game::ProcessMouseClickMovement() {
     GameObject* robot = team1_players[0];
 
     robot->trajectory = std::make_unique<LinearTrajectory>(
-        LinearTrajectory(robot->position, vec2(xpos, ypos), robot->rotation,
-                         robot->velocity, robot->ang_vel));
-    robot->current_segment_time = 0.0f;
+        LinearTrajectory(sim_clock, robot->position, vec2(xpos, ypos),
+                         robot->rotation, robot->velocity, robot->ang_vel));
   }
 
   prevLeftClick = leftClick;
@@ -595,7 +590,7 @@ void Game::HandleBallCollision(GameObject* player) {
 
         if (velocityDotNormal < 0.0f) {
           ball->velocity = ball->velocity - 2.0f * velocityDotNormal * normal;
-          ball->velocity *= GameConfig::ball_restitution;
+          // ball->velocity *= GameConfig::ball_restitution;
         }
       }
     }
@@ -627,20 +622,35 @@ void Game::UpdateRandomRobotMovement(double dt) {
   // we generate the straight line trajectory for each of the robot.
   this->generateRandomTrajectoriesForRobots(dt);
 
-  // Look for collision of say robot 1 with every obstacle at dynamic steps
-
   for (int i = 0; i < team1_players.size(); i++) {
-    GameObject* robot = team1_players[i];
+    Robot* robot = team1_players[i];
+
+    // Generate the linear trajectory every 100ms or target changed (TODO
+    // later).
+    if (sim_clock - robot->getLastReplanTime() < 0.1) {
+      continue;
+    }
+    robot->setLastReplanTime(sim_clock);
+
+    vec2 initial_vel = robot->trajectory->velocityAt(sim_clock);
+    double initial_ang_vel = robot->trajectory->angVelocityAt(sim_clock);
+    robot->trajectory = std::make_unique<LinearTrajectory>(
+        LinearTrajectory(sim_clock, robot->position, robot->getTarget(),
+                         robot->rotation, initial_vel, initial_ang_vel));
+
+    // Look for collision of say robot 1 with every obstacle at dynamic steps
     vector<TrajectoryObstacle> traj_obstacles;
 
     // Make the obstacle list
+    traj_obstacles.push_back(
+        TrajectoryObstacle(ball->trajectory.get(), ball->radius));
+
     for (GameObject* obstacle_robot : team1_players) {
       if (robot != obstacle_robot) {
         // traj_obstacles.emplace_back(obstacle_robot->trajectory,
         //                             obstacle_robot->radius);
         traj_obstacles.push_back(TrajectoryObstacle(
-            obstacle_robot->trajectory.get(), obstacle_robot->radius,
-            obstacle_robot->current_segment_time));
+            obstacle_robot->trajectory.get(), obstacle_robot->radius));
       }
     }
 
@@ -674,13 +684,15 @@ void Game::UpdateRandomRobotMovement(double dt) {
 
     SpliceTrajectoryGen::SpliceGenRequest spliceGenReq{
         .start = robot->position,
-        .target = robot->trajectory->getEnd(),
+        .target = robot->getTarget(),
         .initial_vel = robot->velocity,
         .rotation = robot->rotation,
         .target_rotation = 45,  // TODO: Fix this
         .initial_ang_vel = robot->ang_vel,
         .last_chosen_intermediate_point =
-            robot->last_chosen_intermediate_target};
+            robot->last_chosen_intermediate_target,
+        .start_time = sim_clock,
+        .random_gen = random_gen};
 
     SpliceTrajectoryGen spliceGen(spliceGenReq);
 
@@ -691,7 +703,6 @@ void Game::UpdateRandomRobotMovement(double dt) {
       // change our robot's trajectory from linear to splice
       robot->trajectory =
           std::make_unique<SpliceTrajectory>(spliceTraj.value());
-      robot->current_segment_time = 0.0;
 
       // Check if the trajectory is valid for all obstacles
       bool candidate_collide = false;
@@ -713,10 +724,8 @@ void Game::UpdateRandomRobotMovement(double dt) {
     if (!isTrajValid) {
       std::cout << "NO Trajectory found!! FULL BREAK" << std::endl;
       robot->trajectory = std::make_unique<LinearTrajectory>(
-          LinearTrajectory(robot->position, robot->position, robot->rotation,
-                           robot->velocity, robot->ang_vel));
-
-      robot->current_segment_time = 0.0f;
+          LinearTrajectory(sim_clock, robot->position, robot->position,
+                           robot->rotation, robot->velocity, robot->ang_vel));
     }
   }
 }
@@ -726,11 +735,11 @@ void Game::generateRandomTrajectoriesForRobots(double dt) {
   accumulate_dt += dt;
 
   // We update the target positon of each robot randomly every 2s
-  if (accumulate_dt < 2.0f) {
+  if (accumulate_dt < 5.0f) {
     return;
   }
 
-  accumulate_dt -= 2.0f;
+  accumulate_dt -= 5.0f;
 
   // For random coordinates
   static std::random_device rd;
@@ -741,15 +750,14 @@ void Game::generateRandomTrajectoriesForRobots(double dt) {
   std::uniform_real_distribution<double> ypos_gen(
       0, SystemConstants::screen_height - 50);
 
-  for (GameObject* robot : team1_players) {
-    double xpos = xpos_gen(gen);
-    double ypos = ypos_gen(gen);
+  for (Robot* robot : team1_players) {
+    vec2 target = vec2(xpos_gen(gen), ypos_gen(gen));
 
-    robot->trajectory = std::make_unique<LinearTrajectory>(
-        LinearTrajectory(robot->position, vec2(xpos, ypos), robot->rotation,
-                         robot->velocity, robot->ang_vel));
+    robot->setTarget(target);
 
-    robot->current_segment_time = 0.0f;
+    // robot->trajectory = std::make_unique<LinearTrajectory>(
+    //     LinearTrajectory(sim_clock, robot->position, robot->getTarget(),
+    //                      robot->rotation, robot->velocity, robot->ang_vel));
   }
 }
 
@@ -759,8 +767,18 @@ bool Game::isCollisionOnTrajectory(GameObject* robot,
       GameConfig::robot_max_velocity;  // x and y are same; TODO: correct the
                                        // constants later
 
-  double acc_time = robot->current_segment_time;
-  double end_time = acc_time + robot->trajectory->totalTime();
+  /*
+  Since we're supposed to replan every say 10ms so therefore, we should not care
+  about care collisions which occur very far in the future on the robots
+  trajectory, thus, we limit to how much in future we are about the collision by
+  tuning REPLAN_HORIZON.
+
+  Note: REPLAN_HORIZON comes at rick so tune very cautiously.
+  */
+  double acc_time = sim_clock;
+  double end_time = sim_clock + robot->trajectory->totalTime();
+  // double end_time = std::min(robot->trajectory->totalTime(),
+  // robot->current_segment_time + GameConfig::REPLAN_HORIZON);
 
   while (acc_time < end_time) {
     /*
@@ -775,12 +793,10 @@ bool Game::isCollisionOnTrajectory(GameObject* robot,
 
     double dist_margin = (std::min(robot_max_speed, glm::length(currRobotVel)) /
                           robot_max_speed);
-    dist_margin = dist_margin * dist_margin * 0.2;
 
-    double dt_from_now = acc_time - robot->current_segment_time; 
-    vec2 dynamicObstaclePos = obstacle->trajectory->positionAt(
-      obstacle->current_segment_time + dt_from_now
-    );
+    dist_margin = dist_margin * dist_margin * GameConfig::robot_distance_margin;
+
+    vec2 dynamicObstaclePos = obstacle->trajectory->positionAt(acc_time);
 
     /*
     Now, we calculate the distance from other robots using
@@ -809,11 +825,20 @@ bool Game::isCollisionOnTrajectory(GameObject* robot,
 }
 
 void Game::HandleBallMotion(double dt) {
-  ball->current_segment_time += dt;
   ball->velocity = ball->trajectory->velocityAt(sim_clock);
-  ball->ang_vel =
-      ball->trajectory->angVelocityAt(sim_clock);
+  ball->ang_vel = ball->trajectory->angVelocityAt(sim_clock);
 
   ball->position += (float)dt * ball->velocity;
+
+  if (ball->position.x >= (SystemConstants::screen_width - 60))
+    ball->position.x = SystemConstants::screen_width - 60;
+  else if (ball->position.x < 60)
+    ball->position.x = 60;
+
+  if (ball->position.y >= (SystemConstants::screen_height - 60))
+    ball->position.y = SystemConstants::screen_height - 60;
+  else if (ball->position.y < 60)
+    ball->position.y = 60;
+
   ball->rotation += glm::degrees(ball->ang_vel * dt);
 }

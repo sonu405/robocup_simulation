@@ -42,6 +42,7 @@ GameObject::GameObject(vec2 pos, vec2 size, Texture2D sprite, bool isLock,
       charge(0.0f),
       is_solid(false),
       Destroyed(false),
+      owner(nullptr),
       last_chosen_intermediate_target(std::nullopt) {
   trajectory = make_unique<LinearTrajectory>(
       LinearTrajectory(position, position, rotation, velocity, ang_vel));

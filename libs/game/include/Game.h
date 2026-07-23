@@ -60,6 +60,8 @@ class Game {
   // bool isCollidingWithTeam(GameObject* robot);
   bool isCollisionOnTrajectory(GameObject* robot, TrajectoryObstacle* trajectory);
 
+  void HandleBallMotion(double dt);
+
   GameObject* ball;
   std::vector<GameObject*> team1_players;
   std::vector<GameObject*> team2_players;
@@ -79,6 +81,9 @@ class Game {
 
   bool is_auto_mode = true;
   bool passive = false;
+
+  // Global Clock for trajectories
+  double sim_clock = 0;
 };
 
 #endif

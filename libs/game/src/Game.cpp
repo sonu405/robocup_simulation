@@ -3,10 +3,12 @@
 #include <algorithm>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <numeric>
 #include <random>
 #include <vector>
 
+#include "BallTrajectory.h"
 #include "GameObject.h"
 #include "ITrajectory.h"
 #include "LineRenderer.h"
@@ -80,36 +82,36 @@ void Game::ObjectPosInit() {
   player_positions.push_back(
       vec2(SystemConstants::screen_width * 0.8f,
            SystemConstants::screen_height * 0.2f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.7f,
-           SystemConstants::screen_height * 0.3f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.6f,
-           SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.5f,
-           SystemConstants::screen_height * 0.5f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.4f,
-           SystemConstants::screen_height * 0.6f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.3f,
-           SystemConstants::screen_height * 0.7f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.7f,
-           SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.95f,
-           SystemConstants::screen_height * 0.9f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.1f,
-           SystemConstants::screen_height * 0.05f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.95f,
-           SystemConstants::screen_height * 0.9f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.1f,
-           SystemConstants::screen_height * 0.05f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.7f,
+  //          SystemConstants::screen_height * 0.3f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.6f,
+  //          SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.5f,
+  //          SystemConstants::screen_height * 0.5f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.4f,
+  //          SystemConstants::screen_height * 0.6f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.3f,
+  //          SystemConstants::screen_height * 0.7f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.7f,
+  //          SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.95f,
+  //          SystemConstants::screen_height * 0.9f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.1f,
+  //          SystemConstants::screen_height * 0.05f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.95f,
+  //          SystemConstants::screen_height * 0.9f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.1f,
+  //          SystemConstants::screen_height * 0.05f - GameConfig::player_radius));
 
   for (int i = 0; i < player_positions.size(); i++) {
     GameObject* p = new GameObject(
@@ -181,7 +183,10 @@ std::vector<Point2D> Game::Plan(std::pair<double, double> start,
 }
 
 void Game::UpdateSimulation(double dt) {
+  sim_clock += dt;
   HandleManualKick();
+
+  HandleBallMotion(dt); // For testing right now
 
   // ball->Move(dt, SystemConstants::screen_width,
   // SystemConstants::screen_height);
@@ -322,18 +327,23 @@ void Game::HandleManualKick() {
   // kick signal is set/cleared by ProcessInput (K=1.0f, P=0.0f) and persists
   // across frames — PrepareRobotCommands reads it from p->kick each cycle.
 
-  if (keys[GLFW_KEY_K] && ball->owner != nullptr) {
-    vec2 face_dir(cos(glm::radians(ball->owner->rotation)),
-                  sin(glm::radians(ball->owner->rotation)));
-    ball->velocity = face_dir * 500.0f;
-    ball->owner = nullptr;
+  // if (keys[GLFW_KEY_K] && ball->owner != nullptr) {
+  //   vec2 face_dir(cos(glm::radians(ball->owner->rotation)),
+  //                 sin(glm::radians(ball->owner->rotation)));
+  //   ball->velocity = face_dir * 500.0f;
+  //   ball->owner = nullptr;
+  // }
+
+  if (keys[GLFW_KEY_K]) {
+    std::cout << "K KEY PRESSED FOR KICK\r\n"; 
+    ball->trajectory = std::make_unique<BallTrajectory>(
+      BallTrajectory(sim_clock, 20, ball->position, vec2(1.0f,0.1f), ball->radius)
+    ); 
   }
 }
 
 void Game::UpdateManualMotion(GameObject* robot, double dt) {
 #warning : Check if the velocities are in world frame or local frame;
-  assert(robot);
-  assert(robot->trajectory);
 
   robot->current_segment_time += dt;
   robot->velocity = robot->trajectory->velocityAt(robot->current_segment_time);
@@ -796,4 +806,14 @@ bool Game::isCollisionOnTrajectory(GameObject* robot,
     acc_time += time_step;
   }
   return false;
+}
+
+void Game::HandleBallMotion(double dt) {
+  ball->current_segment_time += dt;
+  ball->velocity = ball->trajectory->velocityAt(sim_clock);
+  ball->ang_vel =
+      ball->trajectory->angVelocityAt(sim_clock);
+
+  ball->position += (float)dt * ball->velocity;
+  ball->rotation += glm::degrees(ball->ang_vel * dt);
 }

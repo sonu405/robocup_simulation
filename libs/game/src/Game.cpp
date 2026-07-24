@@ -16,6 +16,7 @@
 #include "SystemConstants.h"
 #include "TrajectoryObstacle.h"
 #include "glm/detail/func_geometric.hpp"
+#include "glm/detail/func_trigonometric.hpp"
 #include "glm/detail/type_vec.hpp"
 
 #ifndef SHADER_DIR
@@ -76,42 +77,53 @@ void Game::ObjectPosInit() {
   // Initialize 4 players at 4 corners of the field.
 
   std::vector<vec2> player_positions;
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.1f,
-           SystemConstants::screen_height * 0.1f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.1f,
+  //          SystemConstants::screen_height * 0.1f -
+  //          GameConfig::player_radius));
   player_positions.push_back(
       vec2(SystemConstants::screen_width * 0.4f,
            SystemConstants::screen_height * 0.2f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.7f,
-           SystemConstants::screen_height * 0.3f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.6f,
-           SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.5f,
-           SystemConstants::screen_height * 0.5f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.4f,
-           SystemConstants::screen_height * 0.6f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.3f,
-           SystemConstants::screen_height * 0.7f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.7f,
-           SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.95f,
-           SystemConstants::screen_height * 0.9f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.1f,
-           SystemConstants::screen_height * 0.05f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.95f,
-           SystemConstants::screen_height * 0.9f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.1f,
-           SystemConstants::screen_height * 0.05f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.7f,
+  //          SystemConstants::screen_height * 0.3f -
+  //          GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.6f,
+  //          SystemConstants::screen_height * 0.4f -
+  //          GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.5f,
+  //          SystemConstants::screen_height * 0.5f -
+  //          GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.4f,
+  //          SystemConstants::screen_height * 0.6f -
+  //          GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.3f,
+  //          SystemConstants::screen_height * 0.7f -
+  //          GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.7f,
+  //          SystemConstants::screen_height * 0.4f -
+  //          GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.95f,
+  //          SystemConstants::screen_height * 0.9f -
+  //          GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.1f,
+  //          SystemConstants::screen_height * 0.05f -
+  //          GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.95f,
+  //          SystemConstants::screen_height * 0.9f -
+  //          GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.1f,
+  //          SystemConstants::screen_height * 0.05f -
+  //          GameConfig::player_radius));
 
   for (int i = 0; i < player_positions.size(); i++) {
     Robot* p = new Robot(
@@ -336,7 +348,7 @@ void Game::HandleManualKick() {
   if (keys[GLFW_KEY_K]) {
     std::cout << "K KEY PRESSED FOR KICK\r\n";
     ball->trajectory = std::make_unique<BallTrajectory>(BallTrajectory(
-        sim_clock, 80, ball->position, vec2(1.0f, 1.0f), ball->radius));
+        sim_clock, 150, ball->position, vec2(1.0f, 1.0f), ball->radius));
   }
 }
 
@@ -347,7 +359,7 @@ void Game::UpdateManualMotion(GameObject* robot, double dt) {
   robot->ang_vel = robot->trajectory->angVelocityAt(sim_clock);
 
   robot->position += (float)dt * robot->velocity;
-  robot->rotation += glm::degrees(robot->ang_vel * dt);
+  robot->rotation += robot->ang_vel * dt;
 }
 
 void Game::ProcessDebugKeys() {
@@ -559,15 +571,19 @@ void Game::ProcessMouseClickMovement() {
   static bool prevLeftClick = false;
   bool leftClick = glfwGetMouseButton(this->game_window.gl_window,
                                       GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
-  if (!prevLeftClick && leftClick && !is_auto_mode) {
+  if (!prevLeftClick && leftClick) {
     double xpos, ypos;
     glfwGetCursorPos(this->game_window.gl_window, &xpos, &ypos);
 
-    GameObject* robot = team1_players[0];
+    Robot* robot = team1_players[0];
 
-    robot->trajectory = std::make_unique<LinearTrajectory>(
-        LinearTrajectory(sim_clock, robot->position, vec2(xpos, ypos),
-                         robot->rotation, robot->velocity, robot->ang_vel));
+    // robot->trajectory = std::make_unique<LinearTrajectory>(
+    //     LinearTrajectory(sim_clock, robot->position, vec2(xpos, ypos),
+    //                      robot->rotation, robot->velocity, robot->ang_vel, robot->rotation));
+    std::cout << "robot->current_rotation: " << robot->rotation 
+    << "\r\n target rotation: " << robot->getTargetRotation()  
+    << "\r\n";
+    robot->setTargetRotation(robot->rotation + glm::radians(270.0));
   }
 
   prevLeftClick = leftClick;
@@ -620,7 +636,8 @@ void Game::HandleBotCollision(GameObject* p1, GameObject* p2) {
 
 void Game::UpdateRandomRobotMovement(double dt) {
   // we generate the straight line trajectory for each of the robot.
-  this->generateRandomTrajectoriesForRobots(dt);
+  // this->generateRandomTrajectoriesForRobots(dt);
+  this->MoveRobotToBall_testing();
 
   for (int i = 0; i < team1_players.size(); i++) {
     Robot* robot = team1_players[i];
@@ -634,16 +651,27 @@ void Game::UpdateRandomRobotMovement(double dt) {
 
     vec2 initial_vel = robot->trajectory->velocityAt(sim_clock);
     double initial_ang_vel = robot->trajectory->angVelocityAt(sim_clock);
+
     robot->trajectory = std::make_unique<LinearTrajectory>(
         LinearTrajectory(sim_clock, robot->position, robot->getTarget(),
-                         robot->rotation, initial_vel, initial_ang_vel));
+                         robot->rotation, initial_vel, initial_ang_vel, robot->getTargetRotation()));
+
+    std::cout << "Angular total time = "
+            << robot->trajectory->totalAngTime() << '\n';
+    std::cout << "robot->current_rotation: " << robot->rotation 
+    << "\r\n target rotation: " << robot->getTargetRotation()  
+    << "\r\n angular velocity: " << robot->ang_vel
+    << "\r\n";
 
     // Look for collision of say robot 1 with every obstacle at dynamic steps
     vector<TrajectoryObstacle> traj_obstacles;
 
     // Make the obstacle list
-    traj_obstacles.push_back(
-        TrajectoryObstacle(ball->trajectory.get(), ball->radius));
+    if (robot->getState() != RobotState::ReceivingBall) {
+      std::cout << "Ball pushed as obstacle\r\n";
+      traj_obstacles.push_back(
+          TrajectoryObstacle(ball->trajectory.get(), ball->radius));
+    }
 
     for (GameObject* obstacle_robot : team1_players) {
       if (robot != obstacle_robot) {
@@ -725,7 +753,7 @@ void Game::UpdateRandomRobotMovement(double dt) {
       std::cout << "NO Trajectory found!! FULL BREAK" << std::endl;
       robot->trajectory = std::make_unique<LinearTrajectory>(
           LinearTrajectory(sim_clock, robot->position, robot->position,
-                           robot->rotation, robot->velocity, robot->ang_vel));
+                           robot->rotation, robot->velocity, robot->ang_vel, robot->rotation));
     }
   }
 }
@@ -842,3 +870,47 @@ void Game::HandleBallMotion(double dt) {
 
   ball->rotation += glm::degrees(ball->ang_vel * dt);
 }
+
+void Game::MoveRobotToBall_testing() {
+  for (Robot* robot : team1_players) {
+    vec2 target = ball->position;
+
+    vec2 dir = glm::normalize(target - robot->position);
+    float offset = ball->radius + robot->radius;
+
+    robot->setTargetRotation(atan2(dir.y, dir.x));
+    robot->setTarget(target - offset * dir);
+    robot->setState(RobotState::ReceivingBall);
+  }
+}
+
+// void HandleRotationKeyMovement() {
+//   float rotation_velocity = GameConfig::player_rotation_velocity * dt;
+//   float rot_change = 0.0f;
+//   if (keys[GLFW_KEY_Q]) {
+//     rot_change -= rotation_velocity;
+//   }
+//   if (keys[GLFW_KEY_E]) {
+//     rot_change += rotation_velocity;
+//   }
+
+//   if (rot_change != 0.0f) {
+//     Player->rotation += rot_change;
+//     Player->rotation = std::fmod(Player->rotation, 360.0f);
+//     if (Player->rotation < 0.0f) Player->rotation += 360.0f;
+//     if (isStuckToThisPlayer) {
+//       vec2 player_center = Player->position + Player->radius;
+//       vec2 ball_center = ball->position + ball->radius;
+//       vec2 diff = ball_center - player_center;
+
+//       float angle = glm::radians(rot_change);
+//       float cos_a = cos(angle);
+//       float sin_a = sin(angle);
+
+//       vec2 new_diff(diff.x * cos_a - diff.y * sin_a,
+//                     diff.x * sin_a + diff.y * cos_a);
+
+//       ball->position = player_center + new_diff - ball->radius;
+//     }
+//   }
+// }

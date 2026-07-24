@@ -1,41 +1,10 @@
 #include "trajectory.h"
 
-#include <iostream>
 #include <numbers>
 #include <vector>
 
 #include "glm/vec2.hpp"
 
-// /*
-// Our top level trajectory abstract class to define movement across different
-// waypoints given by the path planning algrorithm.
-// */
-
-// // TODO: WOULD IMPLEMENT LATER
-
-// // class Trajectory {
-// //  public:
-// //   void Trajectory(vector<vec2> waypoints, double max_vel, double max_acc,
-// //                   double initial_vel, double final_vel)
-// //       : max_vel(max_vel),
-// //         max_acc(max_acc),
-// //         inital_vel(initial_vel),
-// //         final_vel(final_vel) {
-// //     vector<vec2> displacements;
-// //     for (int i = 0; i < waypoints.length() - 1; i++) {
-// //       displacements.push(waypoints[i + 1] - waypoints[i]);
-// //     }
-
-// //     for (int i = 0; i < displacements.length() - 1; i++) {
-// //       if (displacement[i]) }
-// //   }
-
-// //  private:
-// //   double inital_vel = 0;
-// //   double final_vel = 0;
-
-// //   vector<LSPBSegment> segments;
-// // };
 
 void SingleDOF::solveAll(double total_dist, double initial_vel) {
   const double eps = 1e-9;

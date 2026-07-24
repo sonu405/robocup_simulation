@@ -14,4 +14,5 @@ public:
   virtual double angVelocityAt(double t) const = 0;
   virtual vec2 getStart() const = 0;
   virtual vec2 getEnd() const = 0;
+  virtual double totalAngTime() const = 0; 
 };

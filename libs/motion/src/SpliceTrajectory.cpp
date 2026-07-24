@@ -88,3 +88,5 @@ double SpliceTrajectory::angVelocityAt(double t) const {
 glm::vec2 SpliceTrajectory::getIntermediateTarget() const {
   return this->intermediate_target; 
 }
+
+double SpliceTrajectory::totalAngTime() const {return thetaDOF.totalTime();}

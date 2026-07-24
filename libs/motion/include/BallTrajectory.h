@@ -8,6 +8,7 @@ impelment the following Two Phase Ball Trajectory in their simulation, Sumatra.
 
 #include "GameConfig.h"
 #include "ITrajectory.h"
+#include "glm/detail/func_geometric.hpp"
 
 using glm::vec2;
 
@@ -24,7 +25,7 @@ class BallTrajectory : public ITrajectory {
   vec2 kick_dir;
 
   double v_switch;
-  double t_switch;
+  double t_switch_at_shoot;
 
   double t_shoot;  // global clock tracking
   double ball_radius;
@@ -41,16 +42,16 @@ class BallTrajectory : public ITrajectory {
       : t_shoot(t_shoot),
         v_shoot(v_shoot),
         kick_pos(kick_pos),
-        kick_dir(kick_dir),
         ball_radius(ball_radius) {
     // Assuming that the t_current = 0,
 
     this->v_switch =
         c_switch * v_shoot;  // Velocity at the start of roll phase;
+    this->kick_dir = glm::normalize(kick_dir);
 
     // setting v_current = v_shoot gives us the time at the switch point when
     // the ball goes from sliding to the rolling state.
-    this->t_switch = (v_switch - v_shoot) / a_slide;
+    this->t_switch_at_shoot = (v_switch - v_shoot) / a_slide;
   }
   double totalTime() const;
   vec2 velocityAt(double t) const;
@@ -58,4 +59,7 @@ class BallTrajectory : public ITrajectory {
   double angVelocityAt(double t) const;
   vec2 getStart() const;
   vec2 getEnd() const;
+  double ballRollTime(vec2 target, vec2 curr_vel, vec2 curr_pos) const;
+  double remStopTime(double sim_clock) const;
+  double totalAngTime() const override; 
 };

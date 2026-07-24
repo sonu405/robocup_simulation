@@ -45,15 +45,16 @@ class SpliceTrajectory : public ITrajectory {
   }
 
   // Returns world position
-  vec2 positionAt(double t) const;
-  vec2 velocityAt(double t) const;
+  vec2 positionAt(double t) const override;
+  vec2 velocityAt(double t) const override;
 
-  vec2 getStart() const;
-  vec2 getEnd() const;
-  double totalTime() const;
+  vec2 getStart() const override;
+  vec2 getEnd() const override;
+  double totalTime() const override;
 
-  double angVelocityAt(double t) const;
+  double angVelocityAt(double t) const override;
   vec2 getIntermediateTarget() const;
+  double totalAngTime() const override; 
 };
 
 class SpliceTrajectoryGen {

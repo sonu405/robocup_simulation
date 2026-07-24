@@ -2,6 +2,13 @@
 
 using glm::vec2;
 
+// Helper
+double wrapAngle(double angle) {
+  while (angle > M_PI) angle -= 2.0 * M_PI;
+  while (angle <= -M_PI) angle += 2.0 * M_PI;
+  return angle;
+}
+
 double LinearTrajectory::totalTime() const { return planar.totalTime(); }
 
 vec2 LinearTrajectory::velocityAt(double t) const {
@@ -21,3 +28,5 @@ double LinearTrajectory::angVelocityAt(double t) const {
 
 vec2 LinearTrajectory::getStart() const { return start_pos; }
 vec2 LinearTrajectory::getEnd() const { return end_pos; }
+
+double LinearTrajectory::totalAngTime() const {return thetaDOF.totalTime();}

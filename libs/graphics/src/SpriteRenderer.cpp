@@ -31,7 +31,7 @@ void SpriteRenderer::initRenderData() {
 }
 
 void SpriteRenderer::DrawSprite(Texture2D& texture, glm::vec2 position, glm::vec2 size,
-                                float rotate, glm::vec3 color) {
+                                float rotation, glm::vec3 color) {
   // prepare transformations
   shader.Use();
 
@@ -39,7 +39,7 @@ void SpriteRenderer::DrawSprite(Texture2D& texture, glm::vec2 position, glm::vec
 
   model = glm::translate(model, glm::vec3(position, 0.0f));
   model = glm::translate(model, glm::vec3(0.5 * size.x, 0.5 * size.y, 0.0));
-  model = glm::rotate(model, glm::radians(rotate), glm::vec3(0.0, 0.0, 1.0));
+  model = glm::rotate(model, rotation, glm::vec3(0.0, 0.0, 1.0));
   model = glm::translate(model, glm::vec3(-0.5 * size.x, -0.5 * size.y, 0.0));
   model = glm::scale(model, glm::vec3(size, 1.0f));
 

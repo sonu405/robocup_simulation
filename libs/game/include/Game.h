@@ -59,6 +59,7 @@ class Game {
   // planning code.
   void UpdateRandomRobotMovement(double dt);
   void generateRandomTrajectoriesForRobots(double dt);
+  void MoveRobotToBall_testing();
   // bool isCollidingWithTeam(GameObject* robot);
   bool isCollisionOnTrajectory(GameObject* robot, TrajectoryObstacle* trajectory);
 

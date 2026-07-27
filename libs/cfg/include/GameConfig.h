@@ -24,9 +24,8 @@ struct GameConfig {
 
   // Motion Constraints
 
-  // remove these extras
-  static constexpr double robot_max_velocity = 300.0;
-  static constexpr double robot_max_acceleration = 400.0;
+  static constexpr double robot_max_velocity = 400.0;
+  static constexpr double robot_max_acceleration = 600.0;
   static constexpr double SpliceTrajectoryCutOff = 200.0;
 
   static constexpr double robot_max_ang_velocity = 6.28;
@@ -44,6 +43,10 @@ struct GameConfig {
 
   static constexpr double REPLAN_HORIZON = 5;
   static constexpr double robot_distance_margin = 0.5; // Tigers: 0.2
+
+  static constexpr double MIN_BALL_CLEARANCE = 150.0f; // distance support robots should maintain from ball
+  static constexpr double MIN_ROBOT_CLEARANCE = 100.0f; // distance support robots should maintain from ball
+  static constexpr float CLEARANCE_STEP_SIZE = 50.0f; // glm takes float only
 };
 
 #endif  // MOTION_CONFIG_H

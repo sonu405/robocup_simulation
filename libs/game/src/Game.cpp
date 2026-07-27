@@ -81,25 +81,25 @@ void Game::ObjectPosInit() {
   // Initialize 4 players at 4 corners of the field.
 
   std::vector<vec2> player_positions;
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.1f,
-  //          SystemConstants::screen_height * 0.1f -
-  //          GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.1f,
+           SystemConstants::screen_height * 0.1f -
+           GameConfig::player_radius));
   // player_positions.push_back(
   //     vec2(SystemConstants::screen_width * 0.4f,
   //          SystemConstants::screen_height * 0.2f -
   //          GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.7f,
-  //          SystemConstants::screen_height * 0.3f -
-  //          GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.6f,
-  //          SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.5f,
-  //          SystemConstants::screen_height * 0.5f -
-  //          GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.7f,
+           SystemConstants::screen_height * 0.3f -
+           GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.6f,
+           SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.5f,
+           SystemConstants::screen_height * 0.5f -
+           GameConfig::player_radius));
   player_positions.push_back(
       vec2(SystemConstants::screen_width * 0.4f,
            SystemConstants::screen_height * 0.6f - GameConfig::player_radius));
@@ -141,7 +141,7 @@ void Game::ObjectPosInit() {
   vec2 ballPos = player_positions[0] +
                  vec2(GameConfig::player_radius * 2.0f + 5.0f,
                       GameConfig::player_radius - GameConfig::ball_radius);
-  ball = new GameObject(sim_clock, ballPos, GameConfig::ball_radius,
+  ball = new Ball(sim_clock, ballPos, GameConfig::ball_radius,
                         vec2(GameConfig::initial_ball_velocity.first,
                              GameConfig::initial_ball_velocity.second),
                         resource_manager.GetTexture("face"), true);
@@ -696,10 +696,17 @@ void Game::UpdateRandomRobotMovement(double dt) {
         if (glm::length(robot->position - ball->position) <= offset) {
           cout << "ApproachingStationaryBall ---> GrabbingBall" << endl;
           robot->setState(RobotState::GrabbingBall);
+
+          ball->is_held = true;
+          ball->ball_holder = robot;
         }
       } break;
 
       case RobotState::ReceivingBall: {
+        // Making robot face the ball.
+        vec2 face_dir = glm::normalize(ball->position - robot->position);
+        robot->setTargetRotation(atan2(face_dir.y, face_dir.x));
+
         // Find the robot time to ball
         optional<double> time = robot->timeToInterceptBall(ball);
         if (!time) break;  // ball is outside the court so can't be intercepted
@@ -712,10 +719,12 @@ void Game::UpdateRandomRobotMovement(double dt) {
         robot->setTarget(
             ball->trajectory->positionAt(sim_clock + time.value()));
 
-        if (glm::length(robot->position - ball->position) <=
-            ball->radius + robot->radius) {
-          ball->trajectory = std::make_unique<BallTrajectory>(BallTrajectory(
-              sim_clock, 0, ball->position, vec2(0, 1), ball->radius));
+        double ball_dist = glm::length(robot->position - ball->position);
+        double offset = ball->radius + robot->radius;
+        if ( ball_dist <= offset) {
+
+          ball->is_held = true;
+          ball->ball_holder = robot;
 
           robot->setState(RobotState::GrabbingBall);
         }
@@ -727,7 +736,7 @@ void Game::UpdateRandomRobotMovement(double dt) {
 
         static double last = sim_clock;
 
-        if (sim_clock - last < 5) break;
+        if (sim_clock - last < 0.5) break;
         last = sim_clock;
 
         // Find farthest robot to kick ball towards
@@ -748,6 +757,9 @@ void Game::UpdateRandomRobotMovement(double dt) {
 
         vec2 kick_dir = glm::normalize(team1_players[ind]->position - robot->position);
 
+        ball->is_held = false;
+        ball->ball_holder = nullptr;
+
         ball->trajectory = std::make_unique<BallTrajectory>(BallTrajectory(
             sim_clock, 150, ball->position, kick_dir, ball->radius));
 
@@ -755,8 +767,43 @@ void Game::UpdateRandomRobotMovement(double dt) {
       } break;
 
       case RobotState::Idle: {
-        robot->setTarget(robot->position);
-      }
+
+        vec2 repulsion(0.0f, 0.0f);
+
+        // From ball
+        vec2 to_robot = robot->position - ball->position;
+        double dist_to_ball = glm::length(to_robot); 
+
+        if (dist_to_ball < GameConfig::MIN_BALL_CLEARANCE && dist_to_ball > 1e-3f) {
+
+          float strength = (GameConfig::MIN_BALL_CLEARANCE - dist_to_ball);
+          repulsion += glm::normalize(to_robot) * strength;
+        }
+
+        // repulsion from other robots
+        for (Robot* other: team1_players){
+          if (other == robot) continue;
+
+          vec2 dist = robot->position - other->position;
+          float d = glm::length(dist);
+          if (d < GameConfig::MIN_ROBOT_CLEARANCE && d > 1e-3f) {
+            float strength = (GameConfig::MIN_ROBOT_CLEARANCE - d);
+            repulsion += glm::normalize(dist) * strength;
+          }
+        }
+
+        if (glm::length(repulsion) > 1e-3f) {
+          vec2 desired = robot->position + glm::normalize(repulsion) * GameConfig::CLEARANCE_STEP_SIZE; // CLEARANCE_STEP_SIZE 
+
+          // clamp to field bounds so it doesn't try to leave the playable area
+          desired.x = std::clamp(desired.x, 60.0f, SystemConstants::screen_width - 60.0f);
+          desired.y = std::clamp(desired.y, 60.0f, SystemConstants::screen_height - 60.0f);
+
+          robot->setTarget(desired);
+        }else {
+          robot->setTarget(robot->position);
+        }
+      } break;
     }
 
     generateRobotTrajectory(robot);
@@ -858,6 +905,16 @@ bool Game::isCollisionOnTrajectory(GameObject* robot,
 }
 
 void Game::HandleBallMotion(double dt) {
+  if (ball->is_held) {
+
+    vec2 face_dir = ball->ball_holder->getFaceDir();
+    ball->position = ball->ball_holder->position - face_dir * (ball->ball_holder->radius + ball->radius);
+    ball->velocity = vec2(0, 0);
+    return;
+  }
+
+
+
   ball->velocity = ball->trajectory->velocityAt(sim_clock);
   ball->ang_vel = ball->trajectory->angVelocityAt(sim_clock);
 
@@ -912,10 +969,8 @@ void Game::generateRobotTrajectory(Robot* robot) {
 
   for (GameObject* obstacle_robot : team1_players) {
     if (robot != obstacle_robot) {
-      // traj_obstacles.emplace_back(obstacle_robot->trajectory,
-      //                             obstacle_robot->radius);
-      traj_obstacles.push_back(TrajectoryObstacle(
-          obstacle_robot->trajectory.get(), obstacle_robot->radius));
+      traj_obstacles.emplace_back(obstacle_robot->trajectory.get(),
+                                  obstacle_robot->radius);
     }
   }
 

@@ -16,6 +16,7 @@
 #include "TrajectoryObstacle.h"
 #include "Robot.h"
 #include <random>
+#include "Ball.h"
 
 enum GameState { GAME_ACTIVE, GAME_MENU, GAME_WIN };
 
@@ -73,7 +74,7 @@ class Game {
   void generateRobotTrajectory(Robot* robot);
   void assignRobotRoles();
 
-  GameObject* ball;
+  Ball* ball;
   std::vector<Robot*> team1_players;
   std::vector<Robot*> team2_players;
   GameState state;

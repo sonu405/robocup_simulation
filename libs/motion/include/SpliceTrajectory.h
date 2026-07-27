@@ -12,6 +12,22 @@
 
 using glm::vec2;
 
+// Splice Trajectory
+// 1. Generate 5 random points + last frame's cached intermediate target and
+// sort them by angle betweeen current -> target and current -> candidate,
+// smallest first
+// - For each candidate, in that sorted order: Build the two-part
+// trajectory: (current→candidate, truncated at 200ms) +
+// (200ms-cutoff-state→final target). Run the full collision check (dynamic
+// time-stepping) across this combined trajectory. If collision-free →
+// accept this, stop, cache this candidate as "last chosen" for next frame,
+// done.
+//   If all 6 candidates fail → fallback: generate a trajectory that just
+//   targets the
+// robot's current position (effectively commands it to slow to a stop), so
+// next frame gets a fresh attempt with a new random set.
+
+
 class SpliceTrajectory : public ITrajectory {
   Synced2D seg1;
   Synced2D seg2;

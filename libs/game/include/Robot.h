@@ -6,13 +6,13 @@ using glm::vec2;
 using glm::vec3;
 using std::optional;
 
-enum class RobotState { ReceivingBall, Idle };
+enum class RobotState { GrabbingBall, ReceivingBall, Idle, Kicking, ApproachingStationaryBall, Supporter };
 
 class Robot : public GameObject {
   vec2 current_target;
   double last_replan_time = 0.0;
   RobotState state;
-  vec2 face_dir;
+  // vec2 face_dir;
   double curr_target_rotation;
 
  public:
@@ -22,7 +22,7 @@ class Robot : public GameObject {
       : GameObject(sim_clock, pos, size, sprite, isLock, color, velocity),
         current_target(pos),
         state(RobotState::Idle),
-        face_dir(vec2(1.0, 1.0)),
+        // face_dir(vec2(1.0, 1.0)),
         curr_target_rotation(rotation) 
          {}
 
@@ -31,7 +31,7 @@ class Robot : public GameObject {
       : GameObject(sim_clock, pos, radius, velocity, sprite, isLock),
         current_target(pos),
         state(RobotState::Idle),
-        face_dir(vec2(1.0, 1.0)),
+        // face_dir(vec2(1.0, 1.0)),
         curr_target_rotation(rotation) 
          {}
 
@@ -48,4 +48,6 @@ class Robot : public GameObject {
 
   void setTargetRotation(double target_rot); 
   double getTargetRotation() const;
+
+  vec2 getFaceDir() const;
 };

@@ -123,6 +123,7 @@ double choose_root(double t1, double t2) {
 }
 
 double BallTrajectory::remStopTime(double sim_clock) const {
+  // std::cout << "t_shoot: " << t_shoot << "\r\n total_time: " << totalTime() << "\r\n sim_clock: " << sim_clock << "\r\n";
   double rem_time = t_shoot + totalTime() - sim_clock;
   return std::max(rem_time, 0.0);
 }

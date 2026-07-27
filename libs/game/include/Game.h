@@ -65,6 +65,14 @@ class Game {
 
   void HandleBallMotion(double dt);
 
+  /*
+  This function assumes that the target is already set and all
+  it does is generate a linear trajectory if valid or else fall
+  back to a splice trajectory.
+  */
+  void generateRobotTrajectory(Robot* robot);
+  void assignRobotRoles();
+
   GameObject* ball;
   std::vector<Robot*> team1_players;
   std::vector<Robot*> team2_players;

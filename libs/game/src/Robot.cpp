@@ -31,9 +31,10 @@ Upper bound for sampling:
     2. t_out  -> time until the ball will cross a border of the field.
 
 */
-// Returns the earliest time (relative to sim_clock) at which the robot can intercept the ball.
-// TODO: Add the offset to each of the (ballTraj->positionAt(sim_clock + t)) to account 
-// for the fact that the robot catches the ball with with its dribbler and not its midpoint.
+// Returns the earliest time in ball's trajectory (relative to sim_clock) at
+// which the robot can intercept the ball.  TODO: Add the offset to each of the
+// (ballTraj->positionAt(sim_clock + t)) to account for the fact that the robot
+// catches the ball with with its dribbler and not its midpoint.
 optional<double> Robot::timeToInterceptBall(GameObject* ball_obj) {
   auto* ballTraj = dynamic_cast<BallTrajectory*>(ball_obj->trajectory.get());
 
@@ -99,4 +100,8 @@ void Robot::setTargetRotation(double target_rot) {
 
 double Robot::getTargetRotation() const {
   return this->curr_target_rotation;
+}
+
+vec2 Robot::getFaceDir() const {
+  return vec2(cos(glm::radians(rotation)), sin(glm::radians(rotation)));
 }

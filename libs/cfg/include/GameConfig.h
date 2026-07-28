@@ -26,7 +26,7 @@ struct GameConfig {
 
   static constexpr double robot_max_velocity = 400.0;
   static constexpr double robot_max_acceleration = 600.0;
-  static constexpr double SpliceTrajectoryCutOff = 200.0;
+  static constexpr double SpliceTrajectoryCutOff = 0.200; // 2ms
 
   static constexpr double robot_max_ang_velocity = 6.28;
   static constexpr double robot_max_ang_acceleration = 3.14;

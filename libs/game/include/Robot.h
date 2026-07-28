@@ -16,6 +16,9 @@ class Robot : public GameObject {
   double curr_target_rotation;
 
  public:
+  // temporary for debugging
+  double last_kick_time = -1000.0;  // init far in the past so first kick isn't blocked
+
   Robot(double sim_clock, vec2 pos, glm::vec2 size, Texture2D sprite,
         bool isLock, vec3 color = glm::vec3(1.0f),
         vec2 velocity = vec2(0.0f, 0.0f))

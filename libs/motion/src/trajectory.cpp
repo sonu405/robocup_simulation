@@ -1,41 +1,10 @@
 #include "trajectory.h"
 
-#include <iostream>
 #include <numbers>
 #include <vector>
 
 #include "glm/vec2.hpp"
 
-// /*
-// Our top level trajectory abstract class to define movement across different
-// waypoints given by the path planning algrorithm.
-// */
-
-// // TODO: WOULD IMPLEMENT LATER
-
-// // class Trajectory {
-// //  public:
-// //   void Trajectory(vector<vec2> waypoints, double max_vel, double max_acc,
-// //                   double initial_vel, double final_vel)
-// //       : max_vel(max_vel),
-// //         max_acc(max_acc),
-// //         inital_vel(initial_vel),
-// //         final_vel(final_vel) {
-// //     vector<vec2> displacements;
-// //     for (int i = 0; i < waypoints.length() - 1; i++) {
-// //       displacements.push(waypoints[i + 1] - waypoints[i]);
-// //     }
-
-// //     for (int i = 0; i < displacements.length() - 1; i++) {
-// //       if (displacement[i]) }
-// //   }
-
-// //  private:
-// //   double inital_vel = 0;
-// //   double final_vel = 0;
-
-// //   vector<LSPBSegment> segments;
-// // };
 
 void SingleDOF::solveAll(double total_dist, double initial_vel) {
   const double eps = 1e-9;
@@ -83,7 +52,8 @@ void SingleDOF::solveAll(double total_dist, double initial_vel) {
     // initial_vel *= s;
 
     // TODO: understand this -- THESSE ARE CRITICAL OR ELSE CODE BREAKS
-    // THE REAON CODE BREAK IS ONLY BECAUSE COMPUTERS SUCK AT FLOATING POINT COMPARISON.
+    // THE REAON CODE BREAK IS ONLY BECAUSE COMPUTERS SUCK AT FLOATING POINT
+    // COMPARISON.
 
     // snap velocity onto max_vel if we've converged there within tolerance,
     // and clamp distance to avoid spurious sign flips from fp noise
@@ -92,9 +62,9 @@ void SingleDOF::solveAll(double total_dist, double initial_vel) {
     total_dist = std::max(total_dist, 0.0);
 
     // DEBUG
-    std::cout << "dist=" << total_dist << " vel=" << initial_vel
-              << " dur=" << seg.duration << " covered=" << distance_covered
-              << '\n';
+    // std::cout << "dist=" << total_dist << " vel=" << initial_vel
+    //           << " dur=" << seg.duration << " covered=" << distance_covered
+    //           << '\n';
 
     segments.push_back(seg);
   }
@@ -205,6 +175,16 @@ Synced2D::Synced2D(glm::vec2 initial_pos, glm::vec2 final_pos,
   tf = std::max(x.totalTime(), y.totalTime());
 }
 
-double Synced2D::totalTime() { return tf; }
+double Synced2D::totalTime() const { return tf; }
 double Synced2D::velocityAtX(double t) const { return x.velocityAt(t); }
 double Synced2D::velocityAtY(double t) const { return y.velocityAt(t); }
+
+glm::vec2 Synced2D::positionAt(double t) const {
+  return glm::vec2(x.positionAt(std::min(t, totalTime())),
+                   y.positionAt(std::min(t, totalTime())));
+}
+
+glm::vec2 Synced2D::velocityAt(double t) const {
+  return glm::vec2(x.velocityAt(std::min(t, totalTime())),
+                    y.velocityAt(std::min(t, totalTime())));
+}

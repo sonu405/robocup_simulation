@@ -9,10 +9,14 @@
 
 #include "Algos.h"
 #include "GameObject.h"
+#include "LineRenderer.h"
 #include "MainStrategy.h"
-#include "PostProcessor.h"
 #include "ResourceManager.h"
 #include "Window.h"
+#include "TrajectoryObstacle.h"
+#include "Robot.h"
+#include <random>
+#include "Ball.h"
 
 enum GameState { GAME_ACTIVE, GAME_MENU, GAME_WIN };
 
@@ -34,7 +38,7 @@ class Game {
 
   bool Running();
 
-  const std::vector<GameObject*>& GetTeam1Players() const;
+  const std::vector<Robot*>& GetTeam1Players() const;
 
  private:
   void Init();
@@ -52,10 +56,27 @@ class Game {
   void ProcessMouseClickMovement();
   void HandleBallCollision(GameObject* player);
   void HandleBotCollision(GameObject* p1, GameObject* p2);
+  // For random movement of all the robots; This is required for testing during writing of path 
+  // planning code.
+  void UpdateRandomRobotMovement(double dt);
+  void generateRandomTrajectoriesForRobots(double dt);
+  void MoveRobotToBall_testing();
+  // bool isCollidingWithTeam(GameObject* robot);
+  bool isCollisionOnTrajectory(GameObject* robot, IObstacle* obstacle);
 
-  GameObject* ball;
-  std::vector<GameObject*> team1_players;
-  std::vector<GameObject*> team2_players;
+  void HandleBallMotion(double dt);
+
+  /*
+  This function assumes that the target is already set and all
+  it does is generate a linear trajectory if valid or else fall
+  back to a splice trajectory.
+  */
+  void generateRobotTrajectory(Robot* robot);
+  void assignRobotRoles();
+
+  Ball* ball;
+  std::vector<Robot*> team1_players;
+  std::vector<Robot*> team2_players;
   GameState state;
 
   // Graphics
@@ -63,6 +84,7 @@ class Game {
   unsigned int level;
   ResourceManager resource_manager;
   SpriteRenderer* renderer;
+  LineRenderer* line_renderer;
 
   // Algo
   AlgoName current_algo;
@@ -71,6 +93,11 @@ class Game {
 
   bool is_auto_mode = true;
   bool passive = false;
+
+  // Global Clock for trajectories
+  double sim_clock = 0;
+
+  std::mt19937 random_gen{std::random_device{}()};
 };
 
 #endif

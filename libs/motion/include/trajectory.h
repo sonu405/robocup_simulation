@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <vector>
+#include "GameConfig.h"
 #include "glm/glm.hpp"
 
 /*
@@ -93,9 +94,11 @@ class Synced2D {
  public:
   Synced2D() = default;
   Synced2D(glm::vec2 initial_pos, glm::vec2 final_pos, glm::vec2 initial_vel,
-           double max_vel, double max_acc);
+           double max_vel = GameConfig::robot_max_velocity, double max_acc = GameConfig::robot_max_acceleration);
 
-  double totalTime();
+  double totalTime() const;
   double velocityAtX(double t) const;
   double velocityAtY(double t) const;
+  glm::vec2 velocityAt(double t) const;
+  glm::vec2 positionAt(double t) const;
 };

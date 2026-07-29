@@ -23,17 +23,30 @@ struct GameConfig {
   static constexpr float obstacle_tolerance = 30.0f;
 
   // Motion Constraints
-  static constexpr double motion_max_speed_x = 300.0;
-  static constexpr double motion_max_accel_x = 400.0;
-  static constexpr double motion_max_decel_x = 400.0;
 
-  static constexpr double motion_max_speed_y = 300.0;
-  static constexpr double motion_max_accel_y = 400.0;
-  static constexpr double motion_max_decel_y = 400.0;
+  static constexpr double robot_max_velocity = 400.0;
+  static constexpr double robot_max_acceleration = 600.0;
+  static constexpr double SpliceTrajectoryCutOff = 0.200; // 2ms
 
-  static constexpr double motion_max_speed_theta = 6.28;
-  static constexpr double motion_max_accel_theta = 3.14;
-  static constexpr double motion_max_decel_theta = 3.14;
+  static constexpr double robot_max_ang_velocity = 6.28;
+  static constexpr double robot_max_ang_acceleration = 3.14;
+
+  // Used for the Two Phase Ball Model's trajectory 
+  // Use the below onces after calibrating in m/s the entire game.
+  // DO NOT REMOVE THESE 
+  // static constexpr double a_slide = -2.5;  // m/s^2
+  // static constexpr double a_roll = -0.3;   // m/s^2
+
+  // Testing values.
+  static constexpr double ball_a_slide = -50;  // m/s^2
+  static constexpr double ball_a_roll = -20;   // m/s^2
+
+  static constexpr double REPLAN_HORIZON = 5;
+  static constexpr double robot_distance_margin = 0.5; // Tigers: 0.2
+
+  static constexpr double MIN_BALL_CLEARANCE = 150.0f; // distance support robots should maintain from ball
+  static constexpr double MIN_ROBOT_CLEARANCE = 100.0f; // distance support robots should maintain from ball
+  static constexpr float CLEARANCE_STEP_SIZE = 50.0f; // glm takes float only
 };
 
 #endif  // MOTION_CONFIG_H

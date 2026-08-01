@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "Algos.h"
+#include "EventBus.h"
 #include "GameObject.h"
 #include "LineRenderer.h"
 #include "MainStrategy.h"
@@ -17,6 +18,7 @@
 #include "Robot.h"
 #include <random>
 #include "Ball.h"
+#include <unordered_set>
 
 enum GameState { GAME_ACTIVE, GAME_MENU, GAME_WIN };
 
@@ -40,8 +42,13 @@ class Game {
 
   const std::vector<Robot*>& GetTeam1Players() const;
 
+
+  //        --------- EVENT MANAGEMENT ---------
+  void OnKeyPressed(const KeyPressedEvent& e); 
+  void OnKeyReleased(const KeyReleasedEvent& e); 
+  bool isKeyDown(int keyCode) const;
+
  private:
-  void Init();
   void DoCollisions();
   void Render();
   void ObjectPosInit();
@@ -98,6 +105,13 @@ class Game {
   double sim_clock = 0;
 
   std::mt19937 random_gen{std::random_device{}()};
+  
+  
+  //        --------- EVENT MANAGEMENT ---------
+  std::unordered_set<int> m_KeysDown;
+ // Following connections are beacuse EventBus needs us to store Connections for the events we have subscribed to.
+  Connection m_KeyPressedConn;
+  Connection m_KeyReleasedConn;
 };
 
 #endif

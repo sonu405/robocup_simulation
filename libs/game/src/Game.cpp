@@ -1,4 +1,5 @@
 #include "Game.h"
+#include <complex.h>
 
 #include <algorithm>
 #include <cstdlib>
@@ -8,6 +9,7 @@
 #include <vector>
 
 #include "BallTrajectory.h"
+#include "Event.h"
 #include "GameObject.h"
 #include "ITrajectory.h"
 #include "LineRenderer.h"
@@ -45,9 +47,51 @@ using std::make_unique;
 using std::unique_ptr;
 using std::vector;
 
-Game::Game() : state(GAME_ACTIVE) {
-  game_window.WindowInit();
-  Init();
+Game::Game()
+    : state(GAME_ACTIVE),
+      game_window(SystemConstants::screen_width, SystemConstants::screen_height,
+                  "Soccer Simulator") {
+  std::cout << "          KEYBOARD CONTROLS             " << std::endl;
+  std::cout << "  [J] - Toggle Algorithm Debug Logs     " << std::endl;
+  std::cout << "  [M] - Toggle Motion Physics Logs      " << std::endl;
+  std::cout << "  [N] - Toggle Strategy Logs            " << std::endl;
+  std::cout << "  [K] - Kick Ball                       " << std::endl;
+  std::cout << "  [L] - Toggle Auto / Manual Mode       " << std::endl;
+  resource_manager.LoadShader(SHADER_DIR "sprite.vs", SHADER_DIR "sprite.fs",
+                              nullptr, "sprite");
+  resource_manager.LoadShader(SHADER_DIR "line.vs", SHADER_DIR "line.fs",
+                              nullptr, "line_renderer");
+  glm::mat4 projection = glm::ortho(
+      0.0f, static_cast<float>(SystemConstants::screen_width),
+      static_cast<float>(SystemConstants::screen_height), 0.0f, -1.0f, 1.0f);
+
+  resource_manager.GetShader("sprite").Use().SetInteger("image", 0);
+  resource_manager.GetShader("sprite").SetMatrix4("projection", projection);
+
+  resource_manager.GetShader("line_renderer").Use();
+  resource_manager.GetShader("line_renderer")
+      .SetMatrix4("projection", projection);
+
+  resource_manager.LoadTexture(TEXTURE_DIR "background.jpg", false,
+                               "background");
+  resource_manager.LoadTexture(TEXTURE_DIR "awesomeface.png", true, "face");
+  resource_manager.LoadTexture(TEXTURE_DIR "robot.png", true, "robot");
+
+  ObjectPosInit();  // initiliase players and ball positions
+
+  static Shader shader = resource_manager.GetShader("sprite");
+  renderer = new SpriteRenderer(shader);
+
+  static Shader line_shader = resource_manager.GetShader("line_renderer");
+  line_renderer = new LineRenderer(line_shader);
+
+  // Subscribe Game to events
+  auto bus = game_window.Bus();
+
+  m_KeyPressedConn = bus->Subscribe<KeyPressedEvent>(
+      [this](const KeyPressedEvent& e) { OnKeyPressed(e); });
+  m_KeyReleasedConn = bus->Subscribe<KeyReleasedEvent>(
+      [this](const KeyReleasedEvent& e) { OnKeyReleased(e); });
 }
 
 void Game::Exit() {
@@ -59,7 +103,7 @@ void Game::Exit() {
 
 Game::~Game() { Exit(); }
 
-bool Game::Running() { return !glfwWindowShouldClose(game_window.gl_window); }
+bool Game::Running() { return !glfwWindowShouldClose(game_window.m_Window); }
 
 void Game::Cleanup() {
   if (renderer == nullptr) return;
@@ -147,42 +191,6 @@ void Game::ObjectPosInit() {
       sim_clock, 0, ball->position, vec2(1.0f, 1.0f), ball->radius));
 }
 
-void Game::Init() {
-  std::cout << "          KEYBOARD CONTROLS             " << std::endl;
-  std::cout << "  [J] - Toggle Algorithm Debug Logs     " << std::endl;
-  std::cout << "  [M] - Toggle Motion Physics Logs      " << std::endl;
-  std::cout << "  [N] - Toggle Strategy Logs            " << std::endl;
-  std::cout << "  [K] - Kick Ball                       " << std::endl;
-  std::cout << "  [L] - Toggle Auto / Manual Mode       " << std::endl;
-  resource_manager.LoadShader(SHADER_DIR "sprite.vs", SHADER_DIR "sprite.fs",
-                              nullptr, "sprite");
-  resource_manager.LoadShader(SHADER_DIR "line.vs", SHADER_DIR "line.fs",
-                              nullptr, "line_renderer");
-  glm::mat4 projection = glm::ortho(
-      0.0f, static_cast<float>(SystemConstants::screen_width),
-      static_cast<float>(SystemConstants::screen_height), 0.0f, -1.0f, 1.0f);
-
-  resource_manager.GetShader("sprite").Use().SetInteger("image", 0);
-  resource_manager.GetShader("sprite").SetMatrix4("projection", projection);
-
-  resource_manager.GetShader("line_renderer").Use();
-  resource_manager.GetShader("line_renderer")
-      .SetMatrix4("projection", projection);
-
-  resource_manager.LoadTexture(TEXTURE_DIR "background.jpg", false,
-                               "background");
-  resource_manager.LoadTexture(TEXTURE_DIR "awesomeface.png", true, "face");
-  resource_manager.LoadTexture(TEXTURE_DIR "robot.png", true, "robot");
-
-  ObjectPosInit();  // initiliase players and ball positions
-
-  static Shader shader = resource_manager.GetShader("sprite");
-  renderer = new SpriteRenderer(shader);
-
-  static Shader line_shader = resource_manager.GetShader("line_renderer");
-  line_renderer = new LineRenderer(line_shader);
-}
-
 std::vector<Point2D> Game::Plan(std::pair<double, double> start,
                                 std::pair<double, double> goal,
                                 std::vector<Obstacle> obstacles) {
@@ -233,7 +241,7 @@ void Game::UpdateSimulation(double dt) {
   glClear(GL_COLOR_BUFFER_BIT);
 
   Render();
-  glfwSwapBuffers(game_window.gl_window);
+  glfwSwapBuffers(game_window.m_Window);
 }
 
 void Game::Update(double dt) { UpdateSimulation(dt); }
@@ -580,10 +588,10 @@ void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX,
 
 void Game::ProcessMouseClickMovement() {
   // printing coordinates of the field where the mouse clicks
-  if (glfwGetMouseButton(this->game_window.gl_window, GLFW_MOUSE_BUTTON_LEFT) ==
+  if (glfwGetMouseButton(this->game_window.m_Window, GLFW_MOUSE_BUTTON_LEFT) ==
       GLFW_PRESS) {
     double xpos, ypos;
-    glfwGetCursorPos(this->game_window.gl_window, &xpos, &ypos);
+    glfwGetCursorPos(this->game_window.m_Window, &xpos, &ypos);
 
     std::cout << "Mouse clicked at: (" << xpos << ", " << ypos << ")\n";
   }
@@ -593,11 +601,11 @@ void Game::ProcessMouseClickMovement() {
   bang bang profiler to move there.
   */
   static bool prevLeftClick = false;
-  bool leftClick = glfwGetMouseButton(this->game_window.gl_window,
+  bool leftClick = glfwGetMouseButton(this->game_window.m_Window,
                                       GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
   if (!prevLeftClick && leftClick) {
     double xpos, ypos;
-    glfwGetCursorPos(this->game_window.gl_window, &xpos, &ypos);
+    glfwGetCursorPos(this->game_window.m_Window, &xpos, &ypos);
 
     Robot* robot = team1_players[0];
 
@@ -954,8 +962,8 @@ void Game::generateRobotTrajectory(Robot* robot) {
   vector<unique_ptr<IObstacle>> traj_obstacles;
 
   // push boundary and penalty area as obstacle
-  traj_obstacles.push_back(
-      make_unique<RectangleObstacle>(vec2(35, 41), vec2(595, 625), true));
+  // traj_obstacles.push_back(
+  //     make_unique<RectangleObstacle>(vec2(35, 41), vec2(595, 625), true));
 
   // Make the obstacle list
   if (robot->getState() == RobotState::Supporter ||
@@ -1022,7 +1030,9 @@ void Game::generateRobotTrajectory(Robot* robot) {
   }
 
   if (!isTrajValid) {
-    std::cout << "NO Trajectory found!! FULL BREAK; Current target: " << robot->getTarget().x << ", " << robot->getTarget().y<<  std::endl;
+    std::cout << "NO Trajectory found!! FULL BREAK; Current target: "
+              << robot->getTarget().x << ", " << robot->getTarget().y
+              << std::endl;
     robot->trajectory = std::make_unique<LinearTrajectory>(LinearTrajectory(
         sim_clock, robot->position, robot->position, robot->rotation,
         robot->velocity, robot->ang_vel, robot->rotation));
@@ -1071,4 +1081,19 @@ void Game::assignRobotRoles() {
   }
 
   last_ball_grabber = nearest_robot_index;
+}
+
+// -------- EVENT MANAGEMENT
+
+void Game::OnKeyPressed(const KeyPressedEvent& e) {
+  // e.KeyCode is a GLFW key code, e.g. GLFW_KEY_W
+  m_KeysDown.insert(e.KeyCode);
+}
+
+void Game::OnKeyReleased(const KeyReleasedEvent& e) {
+  m_KeysDown.erase(e.KeyCode);
+}
+
+bool Game::isKeyDown(int keyCode) const {
+  return m_KeysDown.contains(keyCode);
 }

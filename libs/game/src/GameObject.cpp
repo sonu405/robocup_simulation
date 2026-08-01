@@ -3,6 +3,7 @@
 
 #include "GameConfig.h"
 #include "LinearTrajectory.h"
+#include "SystemConstants.h"
 #include "memory"
 
 using glm::vec2;
@@ -66,12 +67,32 @@ GameObject::GameObject(double sim_clock, vec2 pos, float radius, vec2 velocity, 
 }
 
 void GameObject::Draw(SpriteRenderer& renderer) {
-  renderer.DrawSprite(this->sprite, this->position, this->size, this->rotation,
-                      this->color);
+  // renderer.DrawSprite(this->sprite, this->position, this->size, this->rotation,
+  // position/size are stored in meters everywhere else in the sim; the
+  // renderer's ortho projection is in screen pixels, so convert right here,
+  // at the last possible moment, rather than anywhere upstream.
+  glm::vec2 pixel_pos = this->position * static_cast<float>(SystemConstants::pixels_per_meter);
+  glm::vec2 pixel_size = this->size * static_cast<float>(SystemConstants::pixels_per_meter);
+  renderer.DrawSprite(this->sprite, pixel_pos, pixel_size, this->rotation,
+     this->color);
 }
 
 vec2 GameObject::Move(float dt, unsigned int window_width,
                       unsigned int window_length) {
+  // window_width/window_length are accepted for signature compatibility but
+  // unused: field bounds are now taken from SystemConstants (meters), which
+  // is the single source of truth for how big the real/simulated field is.
+  (void)window_width;
+  (void)window_length;
+
+  // TODO: these margins (was 45px/30px) are placeholders converted at
+  // SystemConstants::pixels_per_meter - replace with your field's real wall
+  // clearance once known.
+  static constexpr float margin_x = 0.5684f;  // meters (was 45.0f px)
+  static constexpr float margin_y = 0.3789f;  // meters (was 30.0f px)
+  static constexpr float field_w = static_cast<float>(SystemConstants::field_width_m);
+  static constexpr float field_h = static_cast<float>(SystemConstants::field_height_m);
+
   if (owner == nullptr) {
     // Apply friction (linear deceleration)
     float speed = glm::length(velocity);
@@ -83,20 +104,34 @@ vec2 GameObject::Move(float dt, unsigned int window_width,
 
     position += velocity * dt;
 
-    // Wall bounces with restitution
-    if (position.x <= 45.0f) {
+    // // Wall bounces with restitution
+    // if (position.x <= 45.0f) {
+    //   velocity.x = -velocity.x * GameConfig::ball_restitution;
+    //   position.x = 45.0f;
+    // } else if (position.x + size.x >= window_width - 45.0f) {
+    //   velocity.x = -velocity.x * GameConfig::ball_restitution;
+    //   position.x = window_width - 45.0f - size.x;
+    // }
+    // if (position.y <= 30.0f) {
+    //   velocity.y = -velocity.y * GameConfig::ball_restitution;
+    //   position.y = 30.0f;
+    // } else if (position.y + size.y >= window_length - 30.0f) {
+    //   velocity.y = -velocity.y * GameConfig::ball_restitution;
+    //   position.y = window_length - 30.0f - size.y;
+    // }
+    if (position.x <= margin_x) {
       velocity.x = -velocity.x * GameConfig::ball_restitution;
-      position.x = 45.0f;
-    } else if (position.x + size.x >= window_width - 45.0f) {
+      position.x = margin_x;
+    } else if (position.x + size.x >= field_w - margin_x) {
       velocity.x = -velocity.x * GameConfig::ball_restitution;
-      position.x = window_width - 45.0f - size.x;
+      position.x = field_w - margin_x - size.x;
     }
-    if (position.y <= 30.0f) {
+    if (position.y <= margin_y) {
       velocity.y = -velocity.y * GameConfig::ball_restitution;
-      position.y = 30.0f;
-    } else if (position.y + size.y >= window_length - 30.0f) {
+      position.y = margin_y;
+    } else if (position.y + size.y >= field_h - margin_y) {
       velocity.y = -velocity.y * GameConfig::ball_restitution;
-      position.y = window_length - 30.0f - size.y;
+      position.y = field_h - margin_y - size.y;
     }
   }
   return position;

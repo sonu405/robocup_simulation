@@ -45,6 +45,14 @@ using std::make_unique;
 using std::unique_ptr;
 using std::vector;
 
+namespace {
+// Playable-area margins in meters, converted from the old pixel literals
+// (50px/30px) that were previously scattered through this file. TODO:
+// replace with your real field's boundary/wall clearance once measured.
+constexpr float kFieldMarginX = 0.6316f;
+constexpr float kFieldMarginY = 0.3789f;
+}  // namespace
+
 Game::Game() : state(GAME_ACTIVE) {
   game_window.WindowInit();
   Init();
@@ -79,72 +87,125 @@ void Game::Cleanup() {
 }
 
 void Game::ObjectPosInit() {
+  // // Team 1 players
+  // // Initialize 4 players at 4 corners of the field.
+
+  // std::vector<vec2> player_positions;
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.1f,
+  //          SystemConstants::screen_height * 0.1f - GameConfig::player_radius));
+  // // player_positions.push_back(
+  // //     vec2(SystemConstants::screen_width * 0.4f,
+  // //          SystemConstants::screen_height * 0.2f -
+  // //          GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.7f,
+  //          SystemConstants::screen_height * 0.3f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.6f,
+  //          SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.5f,
+  //          SystemConstants::screen_height * 0.5f - GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.4f,
+  //          SystemConstants::screen_height * 0.6f - GameConfig::player_radius));
+  // // player_positions.push_back(
+  // //     vec2(SystemConstants::screen_width * 0.3f,
+  // //          SystemConstants::screen_height * 0.7f -
+  // //          GameConfig::player_radius));
+  // player_positions.push_back(
+  //     vec2(SystemConstants::screen_width * 0.7f,
+  //          SystemConstants::screen_height * 0.2f - GameConfig::player_radius));
+  // // player_positions.push_back(
+  // //     vec2(SystemConstants::screen_width * 0.95f,
+  // //          SystemConstants::screen_height * 0.9f -
+  // //          GameConfig::player_radius));
+  // // player_positions.push_back(
+  // //     vec2(SystemConstants::screen_width * 0.1f,
+  // //          SystemConstants::screen_height * 0.05f -
+  // //          GameConfig::player_radius));
+  // // player_positions.push_back(
+  // //     vec2(SystemConstants::screen_width * 0.95f,
+  // //          SystemConstants::screen_height * 0.9f -
+  // //          GameConfig::player_radius));
+  // // player_positions.push_back(
+  // //     vec2(SystemConstants::screen_width * 0.1f,
+  // //          SystemConstants::screen_height * 0.05f -
+  // //          GameConfig::player_radius));
+
+  // for (int i = 0; i < player_positions.size(); i++) {
+  //   Robot* p = new Robot(
+  //       sim_clock, player_positions[i], GameConfig::player_radius,
+  //       vec2(GameConfig::player_velocity, GameConfig::player_velocity),
+  //       resource_manager.GetTexture("robot"), false);
+
+  //   team1_players.push_back((Robot*)p);
+  // }
+
+  // // Ball
+  // vec2 ballPos = player_positions[0] +
+  //                vec2(GameConfig::player_radius * 2.0f + 5.0f,
+  //                     GameConfig::player_radius - GameConfig::ball_radius);
+  // ball = new Ball(sim_clock, ballPos, GameConfig::ball_radius,
+  //                 vec2(GameConfig::initial_ball_velocity.first,
+  //                      GameConfig::initial_ball_velocity.second),
+  //                 resource_manager.GetTexture("face"), true);
+  // ball->trajectory = std::make_unique<BallTrajectory>(BallTrajectory(
+  //     sim_clock, 0, ball->position, vec2(1.0f, 1.0f), ball->radius));
   // Team 1 players
   // Initialize 4 players at 4 corners of the field.
 
+  // NOTE: spawn positions are proportions of the field, so they carry over
+  // directly from screen_width/height to field_width_m/field_height_m.
+  const float field_w = static_cast<float>(SystemConstants::field_width_m);
+  const float field_h = static_cast<float>(SystemConstants::field_height_m);
+
   std::vector<vec2> player_positions;
   player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.1f,
-           SystemConstants::screen_height * 0.1f - GameConfig::player_radius));
+    vec2(field_w * 0.1f, field_h * 0.1f - GameConfig::player_radius));
   // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.4f,
-  //          SystemConstants::screen_height * 0.2f -
-  //          GameConfig::player_radius));
+  //     vec2(field_w * 0.4f, field_h * 0.2f - GameConfig::player_radius));
   player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.7f,
-           SystemConstants::screen_height * 0.3f - GameConfig::player_radius));
+    vec2(field_w * 0.7f, field_h * 0.3f - GameConfig::player_radius));
   player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.6f,
-           SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
+    vec2(field_w * 0.6f, field_h * 0.4f - GameConfig::player_radius));
   player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.5f,
-           SystemConstants::screen_height * 0.5f - GameConfig::player_radius));
+    vec2(field_w * 0.5f, field_h * 0.5f - GameConfig::player_radius));
   player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.4f,
-           SystemConstants::screen_height * 0.6f - GameConfig::player_radius));
+    vec2(field_w * 0.4f, field_h * 0.6f - GameConfig::player_radius));
   // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.3f,
-  //          SystemConstants::screen_height * 0.7f -
-  //          GameConfig::player_radius));
+  //     vec2(field_w * 0.3f, field_h * 0.7f - GameConfig::player_radius));
   player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.7f,
-           SystemConstants::screen_height * 0.2f - GameConfig::player_radius));
+    vec2(field_w * 0.7f, field_h * 0.2f - GameConfig::player_radius));
   // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.95f,
-  //          SystemConstants::screen_height * 0.9f -
-  //          GameConfig::player_radius));
+  //     vec2(field_w * 0.95f, field_h * 0.9f - GameConfig::player_radius));
   // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.1f,
-  //          SystemConstants::screen_height * 0.05f -
-  //          GameConfig::player_radius));
+  //     vec2(field_w * 0.1f, field_h * 0.05f - GameConfig::player_radius));
   // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.95f,
-  //          SystemConstants::screen_height * 0.9f -
-  //          GameConfig::player_radius));
+  //     vec2(field_w * 0.95f, field_h * 0.9f - GameConfig::player_radius));
   // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.1f,
-  //          SystemConstants::screen_height * 0.05f -
-  //          GameConfig::player_radius));
+  //     vec2(field_w * 0.1f, field_h * 0.05f - GameConfig::player_radius));
 
   for (int i = 0; i < player_positions.size(); i++) {
     Robot* p = new Robot(
-        sim_clock, player_positions[i], GameConfig::player_radius,
-        vec2(GameConfig::player_velocity, GameConfig::player_velocity),
-        resource_manager.GetTexture("robot"), false);
+      sim_clock, player_positions[i], GameConfig::player_radius,
+                         vec2(GameConfig::player_velocity, GameConfig::player_velocity),
+                         resource_manager.GetTexture("robot"), false);
 
     team1_players.push_back((Robot*)p);
   }
 
   // Ball
   vec2 ballPos = player_positions[0] +
-                 vec2(GameConfig::player_radius * 2.0f + 5.0f,
-                      GameConfig::player_radius - GameConfig::ball_radius);
+   vec2(GameConfig::player_radius * 2.0f + 0.0632f,  // was +5.0f px
+                                 GameConfig::player_radius - GameConfig::ball_radius);
   ball = new Ball(sim_clock, ballPos, GameConfig::ball_radius,
-                  vec2(GameConfig::initial_ball_velocity.first,
-                       GameConfig::initial_ball_velocity.second),
-                  resource_manager.GetTexture("face"), true);
+      vec2(GameConfig::initial_ball_velocity.first,
+        GameConfig::initial_ball_velocity.second),
+      resource_manager.GetTexture("face"), true);
   ball->trajectory = std::make_unique<BallTrajectory>(BallTrajectory(
-      sim_clock, 0, ball->position, vec2(1.0f, 1.0f), ball->radius));
+    sim_clock, 0, ball->position, vec2(1.0f, 1.0f), ball->radius));
 }
 
 void Game::Init() {
@@ -257,10 +318,20 @@ void Game::Render() {
         0.0f);
     // this->Levels[this->level].Draw(*renderer);
 
+    // for (GameObject* p : team1_players) {
+    //   vec2 target = p->trajectory->getEnd() + p->size * 0.5f;
+    //   line_renderer->DrawLine(p->GetCenter(), target,
+    //                           glm::vec3(0.0f, 1.0f, 0.0f));
+    //   p->Draw(*renderer);
+    // }
+
     for (GameObject* p : team1_players) {
-      vec2 target = p->trajectory->getEnd() + p->size * 0.5f;
-      line_renderer->DrawLine(p->GetCenter(), target,
-                              glm::vec3(0.0f, 1.0f, 0.0f));
+      // trajectory/positions are meters; LineRenderer expects pixels
+      // against the same ortho projection as SpriteRenderer.
+      vec2 target_m = p->trajectory->getEnd() + p->size * 0.5f;
+      float ppm = static_cast<float>(SystemConstants::pixels_per_meter);
+      line_renderer->DrawLine(p->GetCenter() * ppm, target_m * ppm,
+       glm::vec3(0.0f, 1.0f, 0.0f));
       p->Draw(*renderer);
     }
 
@@ -372,7 +443,7 @@ void Game::HandleManualKick() {
     vec2 kick_dir = team1_players[i]->getFaceDir();
 
     ball->trajectory = std::make_unique<BallTrajectory>(
-        BallTrajectory(sim_clock, 150, ball->position, kick_dir, ball->radius));
+        BallTrajectory(sim_clock, 1, ball->position, kick_dir, ball->radius));
   }
 }
 
@@ -445,8 +516,15 @@ void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX,
       }
 
       if (passive) {
-        Player->position.x = 50 + (posX + 1785) * 850 / 3570;
-        Player->position.y = 30 + (1190 - posY) * 520 / 2380;
+        // Player->position.x = 50 + (posX + 1785) * 850 / 3570;
+        // Player->position.y = 30 + (1190 - posY) * 520 / 2380;
+        // Formula unchanged (still maps external posX/posY the same way);
+        // only the final result is now converted from pixels to meters
+        // since Player->position is meters everywhere else.
+        double px = 50 + (posX + 1785) * 850 / 3570;
+        double py = 30 + (1190 - posY) * 520 / 2380;
+        Player->position.x = SystemConstants::pixelsToMeters(px);
+        Player->position.y = SystemConstants::pixelsToMeters(py);
         Player->rotation = theta * 180 / 3.14;
         if (keys[GLFW_KEY_C]) {
           Player->charge = 1.0f;
@@ -464,28 +542,32 @@ void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX,
 
       else {
         if (keys[GLFW_KEY_A]) {
-          if (Player->position.x >= 50.0f) {
+          // if (Player->position.x >= 50.0f) {
+          if (Player->position.x >= kFieldMarginX) {
             Player->position.x -= velocity;
             if (isStuckToThisPlayer) ball->position.x -= velocity;
           }
         }
         if (keys[GLFW_KEY_D]) {
           if (Player->position.x <=
-              SystemConstants::screen_width - Player->size.x - 50.0f) {
+              // SystemConstants::screen_width - Player->size.x - 50.0f) {
+              SystemConstants::field_width_m - Player->size.x - kFieldMarginX) {
             Player->position.x += velocity;
             if (isStuckToThisPlayer) ball->position.x += velocity;
           }
         }
 
         if (keys[GLFW_KEY_W]) {
-          if (Player->position.y >= 30.0f) {
-            Player->position.y -= velocity;
+          // if (Player->position.y >= 30.0f) {
+          if (Player->position.y >= kFieldMarginY) { 
+          Player->position.y -= velocity;
             if (isStuckToThisPlayer) ball->position.y -= velocity;
           }
         }
         if (keys[GLFW_KEY_S]) {
           if (Player->position.y <=
-              SystemConstants::screen_height - Player->size.y - 30.0f) {
+              // SystemConstants::screen_height - Player->size.y - 30.0f) {
+              SystemConstants::field_height_m - Player->size.y - kFieldMarginY) {
             Player->position.y += velocity;
             if (isStuckToThisPlayer) ball->position.y += velocity;
           }
@@ -537,32 +619,65 @@ void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX,
         }
       }
     }
+  // } else if (Player == team2_players[0]) {
+  //   if (this->state == GAME_ACTIVE) {
+  //     float velocity = GameConfig::player_velocity * dt;
+  //     if (keys[GLFW_KEY_LEFT]) {
+  //       if (Player->position.x >= 50.0f) {
+  //         Player->position.x -= velocity;
+  //         if (isStuckToThisPlayer) ball->position.x -= velocity;
+  //       }
+  //     }
+  //     if (keys[GLFW_KEY_RIGHT]) {
+  //       if (Player->position.x <=
+  //           SystemConstants::screen_width - Player->size.x - 50.0f) {
+  //         Player->position.x += velocity;
+  //         if (isStuckToThisPlayer) ball->position.x += velocity;
+  //       }
+  //     }
+
+  //     if (keys[GLFW_KEY_UP]) {
+  //       if (Player->position.y >= 30.0f) {
+  //         Player->position.y -= velocity;
+  //         if (isStuckToThisPlayer) ball->position.y -= velocity;
+  //       }
+  //     }
+  //     if (keys[GLFW_KEY_DOWN]) {
+  //       if (Player->position.y <=
+  //           SystemConstants::screen_height - Player->size.y - 30.0f) {
+  //         Player->position.y += velocity;
+  //         if (isStuckToThisPlayer) ball->position.y += velocity;
+  //       }
+  //     }
+  //   }
+  // }
+
   } else if (Player == team2_players[0]) {
     if (this->state == GAME_ACTIVE) {
       float velocity = GameConfig::player_velocity * dt;
       if (keys[GLFW_KEY_LEFT]) {
-        if (Player->position.x >= 50.0f) {
+        if (Player->position.x >= kFieldMarginX) {
           Player->position.x -= velocity;
           if (isStuckToThisPlayer) ball->position.x -= velocity;
         }
       }
       if (keys[GLFW_KEY_RIGHT]) {
         if (Player->position.x <=
-            SystemConstants::screen_width - Player->size.x - 50.0f) {
+            SystemConstants::field_width_m - Player->size.x - kFieldMarginX) {
           Player->position.x += velocity;
           if (isStuckToThisPlayer) ball->position.x += velocity;
         }
       }
 
       if (keys[GLFW_KEY_UP]) {
-        if (Player->position.y >= 30.0f) {
+        if (Player->position.y >= kFieldMarginY) {
           Player->position.y -= velocity;
           if (isStuckToThisPlayer) ball->position.y -= velocity;
         }
       }
       if (keys[GLFW_KEY_DOWN]) {
         if (Player->position.y <=
-            SystemConstants::screen_height - Player->size.y - 30.0f) {
+            SystemConstants::field_height_m - Player->size.y - kFieldMarginY) {
           Player->position.y += velocity;
           if (isStuckToThisPlayer) ball->position.y += velocity;
         }
@@ -793,10 +908,16 @@ void Game::UpdateRandomRobotMovement(double dt) {
                   GameConfig::CLEARANCE_STEP_SIZE;  // CLEARANCE_STEP_SIZE
 
           // clamp to field bounds so it doesn't try to leave the playable area
-          desired.x = std::clamp(desired.x, 60.0f,
-                                 SystemConstants::screen_width - 60.0f);
-          desired.y = std::clamp(desired.y, 60.0f,
-                                 SystemConstants::screen_height - 60.0f);
+          // desired.x = std::clamp(desired.x, 60.0f,
+          //                        SystemConstants::screen_width - 60.0f);
+          // desired.y = std::clamp(desired.y, 60.0f,
+          //                        SystemConstants::screen_height - 60.0f);
+          // (was 60.0f px each side)
+          constexpr float kClampMargin = 0.7579f;  // meters
+          desired.x = std::clamp(desired.x, kClampMargin,
+                         static_cast<float>(SystemConstants::field_width_m) - kClampMargin);
+          desired.y = std::clamp(desired.y, kClampMargin,
+                         static_cast<float>(SystemConstants::field_height_m) - kClampMargin);
 
           robot->setTarget(desired);
         } else {
@@ -914,15 +1035,26 @@ void Game::HandleBallMotion(double dt) {
 
   ball->position += (float)dt * ball->velocity;
 
-  if (ball->position.x >= (SystemConstants::screen_width - 60))
-    ball->position.x = SystemConstants::screen_width - 60;
-  else if (ball->position.x < 60)
-    ball->position.x = 60;
+  // if (ball->position.x >= (SystemConstants::screen_width - 60))
+  //   ball->position.x = SystemConstants::screen_width - 60;
+  // else if (ball->position.x < 60)
+  //   ball->position.x = 60;
 
-  if (ball->position.y >= (SystemConstants::screen_height - 60))
-    ball->position.y = SystemConstants::screen_height - 60;
-  else if (ball->position.y < 60)
-    ball->position.y = 60;
+  // if (ball->position.y >= (SystemConstants::screen_height - 60))
+  //   ball->position.y = SystemConstants::screen_height - 60;
+  // else if (ball->position.y < 60)
+  //   ball->position.y = 60;
+  // was 60.0f px margin each side
+  constexpr double kBallMargin = 0.7579;  // meters
+  if (ball->position.x >= (SystemConstants::field_width_m - kBallMargin))
+    ball->position.x = SystemConstants::field_width_m - kBallMargin;
+  else if (ball->position.x < kBallMargin)
+    ball->position.x = kBallMargin;
+
+  if (ball->position.y >= (SystemConstants::field_height_m - kBallMargin))
+    ball->position.y = SystemConstants::field_height_m - kBallMargin;
+  else if (ball->position.y < kBallMargin)
+    ball->position.y = kBallMargin;
 
   ball->rotation += glm::degrees(ball->ang_vel * dt);
 }
@@ -954,8 +1086,13 @@ void Game::generateRobotTrajectory(Robot* robot) {
   vector<unique_ptr<IObstacle>> traj_obstacles;
 
   // push boundary and penalty area as obstacle
-  traj_obstacles.push_back(
-      make_unique<RectangleObstacle>(vec2(35, 41), vec2(595, 625), true));
+  // traj_obstacles.push_back(
+  //     make_unique<RectangleObstacle>(vec2(35, 41), vec2(595, 625), true));
+  // TODO: (35,41)-(595,625) px was presumably marking your field boundary /
+  // penalty area; replace with the real measured corners in meters once
+  // known. Converted here 1:1 via pixels_per_meter as a placeholder.
+  traj_obstacles.push_back(make_unique<RectangleObstacle>(
+    vec2(0.4421f, 0.5179f), vec2(7.5158f, 7.8947f), true));
 
   // Make the obstacle list
   if (robot->getState() == RobotState::Supporter ||

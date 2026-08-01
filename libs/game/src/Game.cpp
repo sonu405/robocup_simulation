@@ -443,7 +443,7 @@ void Game::HandleManualKick() {
     vec2 kick_dir = team1_players[i]->getFaceDir();
 
     ball->trajectory = std::make_unique<BallTrajectory>(
-        BallTrajectory(sim_clock, 1, ball->position, kick_dir, ball->radius));
+        BallTrajectory(sim_clock, 4.0, ball->position, kick_dir, ball->radius));
   }
 }
 
@@ -871,7 +871,7 @@ void Game::UpdateRandomRobotMovement(double dt) {
         ball->ball_holder = nullptr;
 
         ball->trajectory = std::make_unique<BallTrajectory>(BallTrajectory(
-            sim_clock, 150, ball->position, kick_dir, ball->radius));
+            sim_clock, 4.0, ball->position, kick_dir, ball->radius));
 
         robot->setState(RobotState::Idle);
       } break;

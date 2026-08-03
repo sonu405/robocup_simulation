@@ -127,13 +127,13 @@ void Game::ObjectPosInit() {
   // Initialize 4 players at 4 corners of the field.
 
   std::vector<vec2> player_positions;
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.1f,
-           SystemConstants::screen_height * 0.1f - GameConfig::player_radius));
   // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.4f,
-  //          SystemConstants::screen_height * 0.2f -
-  //          GameConfig::player_radius));
+  //     vec2(SystemConstants::screen_width * 0.1f,
+  //          SystemConstants::screen_height * 0.1f - GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.4f,
+           SystemConstants::screen_height * 0.2f -
+           GameConfig::player_radius));
   player_positions.push_back(
       vec2(SystemConstants::screen_width * 0.7f,
            SystemConstants::screen_height * 0.3f - GameConfig::player_radius));
@@ -143,13 +143,13 @@ void Game::ObjectPosInit() {
   player_positions.push_back(
       vec2(SystemConstants::screen_width * 0.5f,
            SystemConstants::screen_height * 0.5f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.4f,
-           SystemConstants::screen_height * 0.6f - GameConfig::player_radius));
   // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.3f,
-  //          SystemConstants::screen_height * 0.7f -
-  //          GameConfig::player_radius));
+  //     vec2(SystemConstants::screen_width * 0.4f,
+  //          SystemConstants::screen_height * 0.6f - GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.3f,
+           SystemConstants::screen_height * 0.7f -
+           GameConfig::player_radius));
   player_positions.push_back(
       vec2(SystemConstants::screen_width * 0.7f,
            SystemConstants::screen_height * 0.2f - GameConfig::player_radius));
@@ -160,18 +160,17 @@ void Game::ObjectPosInit() {
   // player_positions.push_back(
   //     vec2(SystemConstants::screen_width * 0.1f,
   //          SystemConstants::screen_height * 0.05f -
-  //          GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.95f,
-  //          SystemConstants::screen_height * 0.9f -
-  //          GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.1f,
-  //          SystemConstants::screen_height * 0.05f -
-  //          GameConfig::player_radius));
+          //  GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.95f,
+           SystemConstants::screen_height * 0.9f -
+           GameConfig::player_radius));
+  player_positions.push_back(
+      vec2(SystemConstants::screen_width * 0.1f,
+           SystemConstants::screen_height * 0.05f -
+           GameConfig::player_radius));
 
-  for (int i = 0; i < player_positions.size(); i++) {
-    Robot* p = new Robot(
+  for (int i = 0; i < player_positions.size(); i++) { Robot* p = new Robot(
         sim_clock, player_positions[i], GameConfig::player_radius,
         vec2(GameConfig::player_velocity, GameConfig::player_velocity),
         resource_manager.GetTexture("robot"), false);
@@ -191,20 +190,6 @@ void Game::ObjectPosInit() {
       sim_clock, 0, ball->position, vec2(1.0f, 1.0f), ball->radius));
 }
 
-std::vector<Point2D> Game::Plan(std::pair<double, double> start,
-                                std::pair<double, double> goal,
-                                std::vector<Obstacle> obstacles) {
-  switch (current_algo) {
-    case AlgoName::RRTX:
-      return rrtx_planner.PlanningStep(start, goal, obstacles);
-    case AlgoName::DUMMY:
-      return std::vector<Point2D>();
-    default:
-      std::cout << "[Game::Plan]: Algo doesn't exist" << std::endl;
-      return std::vector<Point2D>();
-  }
-}
-
 void Game::UpdateSimulation(double dt) {
   sim_clock += dt;
   // HandleManualKick();
@@ -214,18 +199,11 @@ void Game::UpdateSimulation(double dt) {
   // ball->Move(dt, SystemConstants::screen_width,
   // SystemConstants::screen_height);
 
-  GameObject* movableBot = nullptr;
-  for (GameObject* p : team1_players)
-    if (!p->lock) movableBot = p;
-  for (GameObject* p : team2_players)
-    if (!p->lock) movableBot = p;
-
-  // if (movableBot && this->state == GAME_ACTIVE) {
-  //   if (is_auto_mode)
-  //     UpdateAutoStrategy(movableBot, dt);
-  //   else
-  //     UpdateManualMotion(movableBot, dt);
-  // }
+  // GameObject* movableBot = nullptr;
+  // for (GameObject* p : team1_players)
+  //   if (!p->lock) movableBot = p;
+  // for (GameObject* p : team2_players)
+  //   if (!p->lock) movableBot = p;
 
   // This generates trajectories for robot movement
   UpdateRandomRobotMovement(dt);
@@ -249,7 +227,6 @@ void Game::Update(double dt) { UpdateSimulation(dt); }
 void Game::ProcessInput(double dt, double posX, double posY, double theta) {
   glfwPollEvents();
 
-  ProcessDebugKeys();
   ProcessMouseClickMovement();
 
   for (Robot* p : team1_players) ProcessPlayerInput(p, dt, posX, posY, theta);
@@ -340,8 +317,6 @@ void Game::DoCollisions() {
   for (GameObject* p : team2_players) HandleBallCollision(p);
 }
 
-void Game::SetCurrentAlgo(AlgoName algo) { current_algo = algo; }
-
 const std::vector<Robot*>& Game::GetTeam1Players() const {
   return team1_players;
 }
@@ -394,49 +369,6 @@ void Game::UpdateManualMotion(GameObject* robot, double dt) {
   robot->rotation += robot->ang_vel * dt;
 }
 
-void Game::ProcessDebugKeys() {
-  if (keys[GLFW_KEY_J] && !keys_processed[GLFW_KEY_J]) {
-    static bool is_debug_mode = false;
-    is_debug_mode = !is_debug_mode;
-    keys_processed[GLFW_KEY_J] = true;
-    rrtx_planner.setDebugMode(is_debug_mode);
-    std::cout << "[INFO] [Game]: Algo Debug Mode "
-              << (is_debug_mode ? "ON" : "OFF") << std::endl;
-  }
-
-  if (keys[GLFW_KEY_M] && !keys_processed[GLFW_KEY_M]) {
-    static bool is_motion_debug_mode = false;
-    is_motion_debug_mode = !is_motion_debug_mode;
-    keys_processed[GLFW_KEY_M] = true;
-    // Motion::setDebugMode(is_motion_debug_mode);
-    std::cout << "[INFO] [Game]: Motion Physics Debug Mode "
-              << (is_motion_debug_mode ? "ON" : "OFF") << std::endl;
-  }
-
-  if (keys[GLFW_KEY_N] && !keys_processed[GLFW_KEY_N]) {
-    static bool is_strat_debug_mode = false;
-    is_strat_debug_mode = !is_strat_debug_mode;
-    keys_processed[GLFW_KEY_N] = true;
-    MainStrategy::setDebugMode(is_strat_debug_mode);
-    std::cout << "[INFO] [Game]: Strategy Debug Mode "
-              << (is_strat_debug_mode ? "ON" : "OFF") << std::endl;
-  }
-
-  // if (keys[GLFW_KEY_L] && !keys_processed[GLFW_KEY_L]) {
-  //   is_auto_mode = !is_auto_mode;
-  //   keys_processed[GLFW_KEY_L] = true;
-  //   std::cout << "[INFO] [Game]: Switched to "
-  //             << (is_auto_mode ? "AUTO" : "MANUAL") << " mode." << std::endl;
-  //   if (is_auto_mode) {
-  //     for (GameObject* p : team1_players) {
-  //       p->current_target = vec2(-10000.0f, -10000.0f);
-  //     }
-  //     for (GameObject* p : team2_players) {
-  //       p->current_target = vec2(-10000.0f, -10000.0f);
-  //     }
-  //   }
-  // }
-}
 
 void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX,
                               double posY, double theta) {
@@ -456,7 +388,7 @@ void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX,
         Player->position.x = 50 + (posX + 1785) * 850 / 3570;
         Player->position.y = 30 + (1190 - posY) * 520 / 2380;
         Player->rotation = theta * 180 / 3.14;
-        if (keys[GLFW_KEY_C]) {
+        if (isKeyDown(GLFW_KEY_C)) {
           Player->charge = 1.0f;
         }
         if (keys[GLFW_KEY_V]) {
@@ -471,13 +403,13 @@ void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX,
       }
 
       else {
-        if (keys[GLFW_KEY_A]) {
+        if (isKeyDown(GLFW_KEY_A)) {
           if (Player->position.x >= 50.0f) {
             Player->position.x -= velocity;
             if (isStuckToThisPlayer) ball->position.x -= velocity;
           }
         }
-        if (keys[GLFW_KEY_D]) {
+        if (isKeyDown(GLFW_KEY_D)) {
           if (Player->position.x <=
               SystemConstants::screen_width - Player->size.x - 50.0f) {
             Player->position.x += velocity;
@@ -715,7 +647,11 @@ void Game::UpdateRandomRobotMovement(double dt) {
 
         // Find the robot time to ball
         optional<double> time = robot->timeToInterceptBall(ball);
-        if (!time) break;  // ball is outside the court so can't be intercepted
+        if (!time) {
+          #warning If the ball is outside the field (case of !time), why set to IDLE? 
+          robot->setState(RobotState::Idle);   // don't get stuck — let assignRobotRoles retry next tick
+          break;  // ball is outside the court so can't be intercepted
+        }
 
         // note that the timeToInterceptBall has already ensured at this point
         // that (specifically) linear trajectory that we may make at this point
@@ -863,8 +799,7 @@ bool Game::isCollisionOnTrajectory(GameObject* robot, IObstacle* obstacle) {
   */
   double acc_time = sim_clock;
   double end_time = sim_clock + robot->trajectory->totalTime();
-  // double end_time = std::min(robot->trajectory->totalTime(),
-  // robot->current_segment_time + GameConfig::REPLAN_HORIZON);
+  // double end_time = std::min(sim_clock + robot->trajectory->totalTime(), sim_clock + GameConfig::REPLAN_HORIZON);
 
   while (acc_time < end_time) {
     /*

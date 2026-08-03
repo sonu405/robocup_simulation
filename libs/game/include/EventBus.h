@@ -4,8 +4,6 @@
 
 #include "Event.h"
 
-using std::move;
-
 /*
     ------ C++ CONCEPTS USED IN THIS FILE -----
 Note that a concept is named boolean condition that is applied on a type.
@@ -52,7 +50,7 @@ class Connection {
   Connection() = default;
 
   Connection(std::weak_ptr<void> bus, function<void()> unsubscribeFn)
-      : m_Bus(move(bus)), m_Unsubscribe(move(unsubscribeFn)) {}
+      : m_Bus(std::move(bus)), m_Unsubscribe(std::move(unsubscribeFn)) {}
 
   ~Connection() { Reset(); }
 

@@ -7,11 +7,9 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <vector>
 
-#include "Algos.h"
 #include "EventBus.h"
 #include "GameObject.h"
 #include "LineRenderer.h"
-#include "MainStrategy.h"
 #include "ResourceManager.h"
 #include "Window.h"
 #include "TrajectoryObstacle.h"
@@ -34,10 +32,6 @@ class Game {
   void Update(double dt);
   void Exit();
 
-  void SetCurrentAlgo(AlgoName algo_name);
-  std::vector<Point2D> Plan(std::pair<double, double> start, std::pair<double, double> goal,
-                            std::vector<Obstacle> obstacles);
-
   bool Running();
 
   const std::vector<Robot*>& GetTeam1Players() const;
@@ -58,7 +52,6 @@ class Game {
   void HandleManualKick();
   void UpdateAutoStrategy(GameObject* movableBot, double dt);
   void UpdateManualMotion(GameObject* robot, double dt);
-  void ProcessDebugKeys();
   void ProcessPlayerInput(GameObject* player, double dt, double posX, double posY, double theta);
   void ProcessMouseClickMovement();
   void HandleBallCollision(GameObject* player);
@@ -92,11 +85,6 @@ class Game {
   ResourceManager resource_manager;
   SpriteRenderer* renderer;
   LineRenderer* line_renderer;
-
-  // Algo
-  AlgoName current_algo;
-  RRTX rrtx_planner;
-  MainStrategy m_strategy;
 
   bool is_auto_mode = true;
   bool passive = false;

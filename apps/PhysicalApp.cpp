@@ -7,7 +7,6 @@
 #include "OmniKinematics.h"
 #include "RobotWheelConfig.h"
 #include "Timing.h"
-#include "Transmitter.h"
 
 using Clock = std::chrono::steady_clock;
 
@@ -51,7 +50,6 @@ RobotCommands PrepareRobotCommands(Game& soccer, const std::vector<CameraValues>
 class Host {
  public:
   Host() {
-    soccer.SetCurrentAlgo(AlgoName::RRTX);
     t_last = t_current = Clock::now();
     running = true;
   }

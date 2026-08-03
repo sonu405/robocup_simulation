@@ -170,7 +170,7 @@ void Game::ObjectPosInit() {
            SystemConstants::screen_height * 0.05f -
            GameConfig::player_radius));
 
-  for (int i = 0; i < player_positions.size(); i++) { Robot* p = new Robot(
+  for (int i = 0; i < player_positions.size(); i++) { Robot* p = new Robot( i,
         sim_clock, player_positions[i], GameConfig::player_radius,
         vec2(GameConfig::player_velocity, GameConfig::player_velocity),
         resource_manager.GetTexture("robot"), false);

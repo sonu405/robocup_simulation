@@ -6,6 +6,7 @@ ETDP. The same paper is used by Tiger's Manheim as per thier 2022/2023 TDP to
 impelment the following Two Phase Ball Trajectory in their simulation, Sumatra.
 */
 
+#include "FieldCoordinates.h"
 #include "GameConfig.h"
 #include "ITrajectory.h"
 #include "glm/detail/func_geometric.hpp"
@@ -13,8 +14,9 @@ impelment the following Two Phase Ball Trajectory in their simulation, Sumatra.
 using glm::vec2;
 
 class BallTrajectory : public ITrajectory {
-  static constexpr double a_slide = GameConfig::ball_a_slide;
-  static constexpr double a_roll = GameConfig::ball_a_roll;  // m/s^2
+  static constexpr double a_slide = GameConfig::ball_a_slide * FieldCoordinates::PPM_X;
+  static constexpr double a_roll = GameConfig::ball_a_roll * FieldCoordinates::PPM_X;  // px/s^2
+
 
   // ration between V_switch and V_shoot;
   // ER-Force = 0.6; FU-Figheters: 5/7

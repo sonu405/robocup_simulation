@@ -4,6 +4,7 @@
 #include "Game.h"
 #include "HostComm.h"
 #include "CameraComm.h"
+#include "FieldCoordinates.h"
 #include "OmniKinematics.h"
 #include "RobotWheelConfig.h"
 #include "Timing.h"
@@ -31,8 +32,12 @@ RobotCommands PrepareRobotCommands(Game& soccer, const std::vector<CameraValues>
       robot_cmds[robot_id].camTheta = 0.0f;
     }
 
-    robot_cmds[robot_id].vx = p->velocity.x * (3570.0 / 820.0) / (1000.0);
-    robot_cmds[robot_id].vy = p->velocity.y * (2380.0 / 490.0) / (1000.0);
+    // The simulator stores velocity in pixels/second.
+    // Convert to m/s using the calibrated FieldCoordinates scale before
+    // transmitting over radio. This is the single, authoritative conversion point.
+    glm::vec2 vel_mps = FieldCoordinates::pixelsToMeters(p->velocity.x, p->velocity.y);
+    robot_cmds[robot_id].vx = vel_mps.x;
+    robot_cmds[robot_id].vy = vel_mps.y;
     robot_cmds[robot_id].w = 0;
     robot_cmds[robot_id].chargeVal = p->charge;
     robot_cmds[robot_id].kickVal = p->kick;

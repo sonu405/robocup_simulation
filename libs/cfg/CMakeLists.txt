@@ -3,6 +3,7 @@ file(GLOB_RECURSE SOURCES "src/*.cpp")
 
 add_library(cfg_lib ${HEADERS} ${SOURCES})
 target_include_directories(cfg_lib PUBLIC include)
+target_link_libraries(cfg_lib PUBLIC glm)
 
 if(BUILD_ON_STM)
   target_compile_options(cfg_lib PRIVATE -Os)

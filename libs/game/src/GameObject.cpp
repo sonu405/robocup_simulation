@@ -1,6 +1,7 @@
 #include "GameObject.h"
 #include <memory>
 
+#include "FieldCoordinates.h"
 #include "GameConfig.h"
 #include "LinearTrajectory.h"
 #include "memory"
@@ -83,20 +84,22 @@ vec2 GameObject::Move(float dt, unsigned int window_width,
 
     position += velocity * dt;
 
-    // Wall bounces with restitution
-    if (position.x <= 45.0f) {
+    // Wall bounces with restitution — boundaries are the calibrated field borders
+    const float bx = FieldCoordinates::BORDER_X_PX;
+    const float by = FieldCoordinates::BORDER_Y_PX;
+    if (position.x <= bx) {
       velocity.x = -velocity.x * GameConfig::ball_restitution;
-      position.x = 45.0f;
-    } else if (position.x + size.x >= window_width - 45.0f) {
+      position.x = bx;
+    } else if (position.x + size.x >= window_width - bx) {
       velocity.x = -velocity.x * GameConfig::ball_restitution;
-      position.x = window_width - 45.0f - size.x;
+      position.x = window_width - bx - size.x;
     }
-    if (position.y <= 30.0f) {
+    if (position.y <= by) {
       velocity.y = -velocity.y * GameConfig::ball_restitution;
-      position.y = 30.0f;
-    } else if (position.y + size.y >= window_length - 30.0f) {
+      position.y = by;
+    } else if (position.y + size.y >= window_length - by) {
       velocity.y = -velocity.y * GameConfig::ball_restitution;
-      position.y = window_length - 30.0f - size.y;
+      position.y = window_length - by - size.y;
     }
   }
   return position;

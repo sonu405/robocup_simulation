@@ -5,6 +5,7 @@
 #include <queue>
 #include <random>
 
+#include "FieldCoordinates.h"
 #include "GameConfig.h"
 #include "ITrajectory.h"
 #include "glm/vec2.hpp"
@@ -74,7 +75,9 @@ class SpliceTrajectory : public ITrajectory {
 };
 
 class SpliceTrajectoryGen {
-  const float MAX_OFFSET = GameConfig::player_radius * 3;
+  // player_radius is in meters — convert to pixels for lateral sampling offset
+  const float MAX_OFFSET = FieldCoordinates::radiusToPixels(GameConfig::player_radius) * 8.0f;
+
 
   // We generate the intermediate points so that they are perp to some
   // point on the straight line at some multiples of radii of the robot.
@@ -100,15 +103,14 @@ class SpliceTrajectoryGen {
   std::deque<glm::vec2> intermediate_targets;
 
   SpliceTrajectoryGen(SpliceGenRequest& req) : req(req), gen(req.random_gen) {
-    // Generate 5 random ponits between start and target for intermediate
+    // Generate 20 random points between start and target for intermediate
     // points.
     if (req.last_chosen_intermediate_point) {
       intermediate_targets.push_back(
           req.last_chosen_intermediate_point.value());
     }
 
-    // TODO: put a constant here instead of 5
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 20; i++) {
       intermediate_targets.push_back(
           sample_intermediate_target(req.start, req.target));
     }

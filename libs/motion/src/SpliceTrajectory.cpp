@@ -56,7 +56,15 @@ vec2 SpliceTrajectoryGen::sample_intermediate_target(glm::vec2 start,
   float along = along_dist(gen);
   float lateral = lateral_dist(gen);
 
-  return start + dist_unit * along + perp * lateral;
+  vec2 candidate = start + dist_unit * along + perp * lateral;
+
+  // Clamp intermediate target to field boundaries
+  const float bx = FieldCoordinates::BORDER_X_PX;
+  const float by = FieldCoordinates::BORDER_Y_PX;
+  candidate.x = std::clamp(candidate.x, bx, static_cast<float>(SystemConstants::screen_width) - bx);
+  candidate.y = std::clamp(candidate.y, by, static_cast<float>(SystemConstants::screen_height) - by);
+
+  return candidate;
 }
 
 std::optional<SpliceTrajectory> SpliceTrajectoryGen::generate() {
@@ -68,13 +76,14 @@ std::optional<SpliceTrajectory> SpliceTrajectoryGen::generate() {
   // Generate the spliced trajectory
   Synced2D seg1(req.start, inter_target, req.initial_vel);
 
-  vec2 seg2_initial_pos = req.start + seg1.positionAt(req.cutoff);
-  Synced2D seg2(seg2_initial_pos, req.target, seg1.velocityAt(req.cutoff));
+  double actual_cutoff = seg1.totalTime();
+  vec2 seg2_initial_pos = req.start + seg1.positionAt(actual_cutoff);
+  Synced2D seg2(seg2_initial_pos, req.target, seg1.velocityAt(actual_cutoff));
 
   SingleDOF thetaDOF(req.rotation, req.target_rotation, req.initial_ang_vel, 
   GameConfig::robot_max_ang_velocity, GameConfig::robot_max_ang_acceleration);
 
-  return SpliceTrajectory(seg1, seg2, req.start_time, req.start, req.target, thetaDOF, inter_target);
+  return SpliceTrajectory(seg1, seg2, req.start_time, req.start, req.target, thetaDOF, inter_target, actual_cutoff);
 }
 
 vec2 SpliceTrajectory::getStart() const { return seg1_start; }

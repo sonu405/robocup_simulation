@@ -2,9 +2,12 @@
 #include "Robot.h"
 #include <cmath>
 #include <optional>
+#include <algorithm>
 
 #include "BallTrajectory.h"
 #include "LinearTrajectory.h"
+#include "FieldCoordinates.h"
+#include "SystemConstants.h"
 
 using std::min;
 
@@ -13,6 +16,12 @@ using std::min;
 
 
 void Robot::setTarget(vec2 current_target) {
+  // Clamp all targets to field boundaries
+  const float bx = FieldCoordinates::BORDER_X_PX;
+  const float by = FieldCoordinates::BORDER_Y_PX;
+  current_target.x = std::clamp(current_target.x, bx, static_cast<float>(SystemConstants::screen_width) - bx);
+  current_target.y = std::clamp(current_target.y, by, static_cast<float>(SystemConstants::screen_height) - by);
+
   this->current_target = current_target;
 }
 

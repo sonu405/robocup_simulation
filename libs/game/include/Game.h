@@ -66,6 +66,9 @@ class Game {
 
   void HandleBallMotion(double dt);
 
+  // ---- Rendering
+  vec2 worldToScreen(vec2 world_pos) const; 
+
   /*
   This function assumes that the target is already set and all
   it does is generate a linear trajectory if valid or else fall

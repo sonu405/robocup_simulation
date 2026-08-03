@@ -3,6 +3,7 @@
 
 #include "GameConfig.h"
 #include "LinearTrajectory.h"
+#include "Texture.h"
 #include "memory"
 
 using glm::vec2;
@@ -111,4 +112,11 @@ void GameObject::Reset(vec2 position, vec2 velocity) {
 
   trajectory = make_unique<LinearTrajectory>(
       LinearTrajectory(sim_clock ,position, position, rotation, velocity, ang_vel, rotation));
+}
+
+Texture2D& GameObject::getSprite() {
+  return sprite;
+}
+glm::vec3 GameObject::getColor() {
+  return color;
 }

@@ -89,7 +89,7 @@ public:
 
 class Synced2D {
   SingleDOF x, y;
-  double tf;
+  double tf = 0.0;
 
  public:
   Synced2D() = default;

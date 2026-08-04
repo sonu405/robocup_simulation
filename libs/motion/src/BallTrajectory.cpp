@@ -64,7 +64,7 @@ double BallTrajectory::ballRollTime(vec2 target, vec2 curr_vel, vec2 curr_pos) c
   double t1 = (- v_switch +  deter)   / (2  *  coeffa);
   double t2 = (- v_switch -  deter)   / (2  *  coeffa);
 
-  return choose_root(t1, t2);
+  return t_switch + choose_root(t1, t2);
 }
 
 float BallTrajectory::speedAt(double t) const {

@@ -47,6 +47,17 @@ public:
    
     solveAll(total_dist, initial_vel);
   }
+
+  // A static SingleDOF factory for making a 1D bang bang for a known duration from max vel and acc.
+  static SingleDOF FromDuration(double initial_vel, double duration, double max_vel, double max_acc) {
+    SingleDOF dof; 
+    dof.max_vel = max_vel;
+    dof.max_acc = max_acc;
+    dof.dir_sign = 1.0;
+    dof.solveFromDuration(initial_vel, duration);
+
+    return dof;
+  }
   
   static double sgn(double num) {
     return num < 0.0 ? -1.0 : 1.0;
@@ -72,6 +83,7 @@ public:
   Segment solveCase3(double initial_vel);
   void solveAll(double final_pos, double initial_vel);
 
+  void solveFromDuration(double initial_vel, double duration);
 
   double velocityAt(double t) const;
   double positionAt(double t) const;

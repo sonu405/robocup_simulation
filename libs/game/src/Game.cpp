@@ -127,48 +127,25 @@ void Game::ObjectPosInit() {
   // Initialize 4 players at 4 corners of the field.
 
   std::vector<vec2> player_positions;
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.1f,
-  //          SystemConstants::screen_height * 0.1f - GameConfig::player_radius));
+  // 1. Defender / Goalkeeper (Guards the goal area near the left edge)
   player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.4f,
-           SystemConstants::screen_height * 0.2f -
-           GameConfig::player_radius));
+      vec2(SystemConstants::screen_width * 0.10f,
+          SystemConstants::screen_height * 0.50f - GameConfig::player_radius));
+
+  // 2. Left Winger / Midfielder (Provides width on top half)
   player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.7f,
-           SystemConstants::screen_height * 0.3f - GameConfig::player_radius));
+      vec2(SystemConstants::screen_width * 0.28f,
+          SystemConstants::screen_height * 0.25f - GameConfig::player_radius));
+
+  // 3. Right Winger / Midfielder (Provides width on bottom half)
   player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.6f,
-           SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
+      vec2(SystemConstants::screen_width * 0.28f,
+          SystemConstants::screen_height * 0.75f - GameConfig::player_radius));
+
+  // 4. Forward / Striker (Positioned near the center line to attack)
   player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.5f,
-           SystemConstants::screen_height * 0.5f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.4f,
-  //          SystemConstants::screen_height * 0.6f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.3f,
-           SystemConstants::screen_height * 0.7f -
-           GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.7f,
-           SystemConstants::screen_height * 0.2f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.95f,
-  //          SystemConstants::screen_height * 0.9f -
-  //          GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.1f,
-  //          SystemConstants::screen_height * 0.05f -
-          //  GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.95f,
-           SystemConstants::screen_height * 0.9f -
-           GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.1f,
-           SystemConstants::screen_height * 0.05f -
-           GameConfig::player_radius));
+      vec2(SystemConstants::screen_width * 0.42f,
+          SystemConstants::screen_height * 0.50f - GameConfig::player_radius));
 
   for (int i = 0; i < player_positions.size(); i++) { Robot* p = new Robot( i,
         sim_clock, player_positions[i], GameConfig::player_radius,
@@ -605,6 +582,7 @@ void Game::UpdateRandomRobotMovement(double dt) {
   // this->MoveRobotToBall_testing();
 
   assignRobotRoles();
+  roleAssigner.assign(team1_players);
 
   for (int i = 0; i < team1_players.size(); i++) {
     Robot* robot = team1_players[i];
@@ -827,10 +805,10 @@ bool Game::isCollisionOnTrajectory(GameObject* robot, IObstacle* obstacle) {
 
     if (clearance < 0.0) {
       // DEBUG
-      std::cout << "COLLISION predicted: t=" << acc_time
-                << " raw_dist=" << raw_dist << " margin=" << dist_margin
-                << " radiiSum=" << (robot->radius + obstacle->getRadius())
-                << " clearance=" << clearance << "\n";
+      // std::cout << "COLLISION predicted: t=" << acc_time
+      //           << " raw_dist=" << raw_dist << " margin=" << dist_margin
+      //           << " radiiSum=" << (robot->radius + obstacle->getRadius())
+      //           << " clearance=" << clearance << "\n";
       return true;
     }
 

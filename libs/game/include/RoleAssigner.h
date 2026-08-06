@@ -22,6 +22,5 @@ using std::vector;
 
 class RoleAssigner {
  public:
-
   void assign(vector<Robot*> availableRobots); 
 };

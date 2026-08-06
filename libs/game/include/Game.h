@@ -11,6 +11,7 @@
 #include "GameObject.h"
 #include "LineRenderer.h"
 #include "ResourceManager.h"
+#include "RoleAssigner.h"
 #include "Window.h"
 #include "TrajectoryObstacle.h"
 #include "Robot.h"
@@ -93,6 +94,8 @@ class Game {
   double sim_clock = 0;
 
   std::mt19937 random_gen{std::random_device{}()};
+
+  RoleAssigner roleAssigner;
   
   
   //        --------- EVENT MANAGEMENT ---------

@@ -47,6 +47,8 @@ struct GameConfig {
   static constexpr double MIN_BALL_CLEARANCE = 150.0f; // distance support robots should maintain from ball
   static constexpr double MIN_ROBOT_CLEARANCE = 100.0f; // distance support robots should maintain from ball
   static constexpr float CLEARANCE_STEP_SIZE = 50.0f; // glm takes float only
+
+  static constexpr double ball_kick_speed = 120.0f;
 };
 
 #endif  // MOTION_CONFIG_H

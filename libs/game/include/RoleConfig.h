@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <ostream>
 
 enum class RolePriority { LOWEST, MEDIUM, HIGH, HIGHEST };
 

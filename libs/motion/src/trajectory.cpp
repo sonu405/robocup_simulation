@@ -14,6 +14,7 @@ void SingleDOF::solveAll(double total_dist, double initial_vel) {
 
   while (std::abs(total_dist) > eps || std::abs(initial_vel) > eps) {
     if (iter > 1000) throw std::runtime_error("solveAll stuck");
+    iter++;
 
     double braking_dist = (initial_vel * initial_vel) / (2 * max_acc);
 
@@ -187,4 +188,55 @@ glm::vec2 Synced2D::positionAt(double t) const {
 glm::vec2 Synced2D::velocityAt(double t) const {
   return glm::vec2(x.velocityAt(std::min(t, totalTime())),
                     y.velocityAt(std::min(t, totalTime())));
+}
+
+#warning Temporary Solution -- Not verified as such -- Used AI for this as this logic not given in paper.
+#warning  2023 Tigers paper has an extension of normal Bang Bang which is our utlimate goal.
+void SingleDOF::solveFromDuration(double initial_vel, double duration) {
+  segments.clear();
+  t_total = duration;
+
+  // Feasibility check: can we even reach v=0 by `duration`, given max_acc?
+  double t_min_stop = std::abs(initial_vel) / max_acc;
+  if (duration <= t_min_stop) {
+    // Infeasible -- deadline is tighter than physics allows. Best effort:
+    // brake as hard as possible for the entire window. Final velocity
+    // will NOT be exactly zero -- caller should treat this as a degenerate case.
+    double accel = (initial_vel > 0.0) ? -max_acc : max_acc;
+    segments.push_back(Segment{accel, duration, initial_vel, 0.0});
+    return;
+  }
+
+  // Check which shape applies: would the symmetric accel/decel split
+  // push velocity above max_vel?
+  double t_acc = duration / 2.0 - initial_vel / (2.0 * max_acc);
+  double v_peak = initial_vel + max_acc * t_acc;
+
+  if (v_peak <= max_vel) {
+    // Triangular: accelerate for t_acc, then decelerate for the rest
+    Segment seg1{max_acc, t_acc, initial_vel, 0.0};
+    double pos_after1 = distanceOf(seg1);
+    double v_after1 = velocityAtEnd(seg1);
+    Segment seg2{-max_acc, duration - t_acc, v_after1, pos_after1};
+
+    segments.push_back(seg1);
+    segments.push_back(seg2);
+  } else {
+    // Trapezoidal: accelerate to max_vel, cruise, then decelerate to 0
+    double t1 = (max_vel - initial_vel) / max_acc;
+    double t3 = max_vel / max_acc;
+    double t2 = duration - t1 - t3;
+
+    Segment seg1{max_acc, t1, initial_vel, 0.0};
+    double pos_after1 = distanceOf(seg1);
+
+    Segment seg2{0.0, t2, max_vel, pos_after1};
+    double pos_after2 = pos_after1 + distanceOf(seg2);
+
+    Segment seg3{-max_acc, t3, max_vel, pos_after2};
+
+    segments.push_back(seg1);
+    segments.push_back(seg2);
+    segments.push_back(seg3);
+  }
 }

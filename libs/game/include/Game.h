@@ -17,6 +17,9 @@
 #include <random>
 #include "Ball.h"
 #include <unordered_set>
+#include "GameContext.h"
+#include "MouseMode.h"
+#include "AIMode.h"
 
 enum GameState { GAME_ACTIVE, GAME_MENU, GAME_WIN };
 
@@ -24,9 +27,11 @@ enum Direction { UP, RIGHT, DOWN, LEFT };
 
 typedef std::tuple<bool, Direction, glm::vec2> Collision;
 
+using ModeVariant = std::variant<MouseMode, AIMode>;
+
 class Game {
  public:
-  Game();
+  explicit Game();
   ~Game();
   void ProcessInput(double dt, double posX, double posY, double theta);
   void Update(double dt);
@@ -42,10 +47,11 @@ class Game {
   void OnKeyReleased(const KeyReleasedEvent& e); 
   bool isKeyDown(int keyCode) const;
 
+  void tick(float dt);
+
  private:
   void DoCollisions();
   void Render();
-  void ObjectPosInit();
   void UpdateSimulation(double dt);
   void Cleanup();
 
@@ -53,7 +59,6 @@ class Game {
   void UpdateAutoStrategy(GameObject* movableBot, double dt);
   void UpdateManualMotion(GameObject* robot, double dt);
   void ProcessPlayerInput(GameObject* player, double dt, double posX, double posY, double theta);
-  void ProcessMouseClickMovement();
   void HandleBallCollision(GameObject* player);
   void HandleBotCollision(GameObject* p1, GameObject* p2);
   // For random movement of all the robots; This is required for testing during writing of path 
@@ -74,13 +79,21 @@ class Game {
   void generateRobotTrajectory(Robot* robot);
   void assignRobotRoles();
 
+  static ResourceManager LoadResources();
+
   Ball* ball;
   std::vector<Robot*> team1_players;
   std::vector<Robot*> team2_players;
   GameState state;
 
   // Graphics
-  Window game_window;
+  // This contains the bus, everyone using the bus must be 
+  // initalized after the game_window so that they die before the 
+  // bus leaves this world.
+
+  // The OpenGL functions are also intiialized there so texture users 
+  // must come before this
+  Window game_window; 
   unsigned int level;
   ResourceManager resource_manager;
   SpriteRenderer* renderer;
@@ -100,6 +113,11 @@ class Game {
  // Following connections are beacuse EventBus needs us to store Connections for the events we have subscribed to.
   Connection m_KeyPressedConn;
   Connection m_KeyReleasedConn;
+
+
+  // Mananging modes
+  GameContext ctx_;
+  ModeVariant mode_;
 };
 
 #endif

@@ -16,7 +16,7 @@ int main() {
     t_last = t_current;
 
     soccer.ProcessInput(dt, 50, 30, 0);
-    soccer.Update(dt);
+    soccer.tick(dt);
   }
 
   soccer.Exit();

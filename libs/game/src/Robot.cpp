@@ -7,8 +7,6 @@
 #include "LinearTrajectory.h"
 
 using std::min;
-using std::nullopt;
-using std::make_optional;
 
 
 // Helpers
@@ -78,7 +76,7 @@ optional<double> Robot::timeToInterceptBall(GameObject* ball_obj) {
 //   vec2 ball_stop_pos = ballTraj->positionAt(sim_clock + t_stop);
 //   double timeRobotTakes_ballStop = timeToPos(ball_stop_pos);
 
-  return (t_stop < t_out) ? std::make_optional(t_stop) : nullopt;
+  return (t_stop < t_out) ? std::make_optional(t_stop) : std::nullopt;
 }
 
 double Robot::timeToPos(vec2 targetPos) {

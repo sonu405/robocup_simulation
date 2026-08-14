@@ -41,7 +41,7 @@ struct GameConfig {
   static constexpr double ball_a_slide = -50;  // m/s^2
   static constexpr double ball_a_roll = -20;   // m/s^2
 
-  static constexpr double REPLAN_HORIZON = 5;
+  static constexpr double REPLAN_HORIZON = 0.5; // only replan for collision handling in the next 500ms of the trajecetory
   static constexpr double robot_distance_margin = 0.5; // Tigers: 0.2
 
   static constexpr double MIN_BALL_CLEARANCE = 150.0f; // distance support robots should maintain from ball

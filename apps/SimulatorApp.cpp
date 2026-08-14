@@ -1,10 +1,6 @@
 #include <asio.hpp>
 
 #include "Game.h"
-#include "HostComm.h"
-#include "OmniKinematics.h"
-#include "RobotWheelConfig.h"
-#include "Transmitter.h"
 
 using Clock = std::chrono::steady_clock;
 
@@ -13,7 +9,6 @@ int main() {
   t_last = 0;
 
   Game soccer;
-  soccer.SetCurrentAlgo(AlgoName::RRTX);
 
   while (soccer.Running()) {
     t_current = glfwGetTime();

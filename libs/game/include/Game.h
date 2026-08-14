@@ -7,16 +7,16 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <vector>
 
-#include "Algos.h"
+#include "EventBus.h"
 #include "GameObject.h"
 #include "LineRenderer.h"
-#include "MainStrategy.h"
 #include "ResourceManager.h"
 #include "Window.h"
 #include "TrajectoryObstacle.h"
 #include "Robot.h"
 #include <random>
 #include "Ball.h"
+#include <unordered_set>
 
 enum GameState { GAME_ACTIVE, GAME_MENU, GAME_WIN };
 
@@ -32,16 +32,17 @@ class Game {
   void Update(double dt);
   void Exit();
 
-  void SetCurrentAlgo(AlgoName algo_name);
-  std::vector<Point2D> Plan(std::pair<double, double> start, std::pair<double, double> goal,
-                            std::vector<Obstacle> obstacles);
-
   bool Running();
 
   const std::vector<Robot*>& GetTeam1Players() const;
 
+
+  //        --------- EVENT MANAGEMENT ---------
+  void OnKeyPressed(const KeyPressedEvent& e); 
+  void OnKeyReleased(const KeyReleasedEvent& e); 
+  bool isKeyDown(int keyCode) const;
+
  private:
-  void Init();
   void DoCollisions();
   void Render();
   void ObjectPosInit();
@@ -51,7 +52,6 @@ class Game {
   void HandleManualKick();
   void UpdateAutoStrategy(GameObject* movableBot, double dt);
   void UpdateManualMotion(GameObject* robot, double dt);
-  void ProcessDebugKeys();
   void ProcessPlayerInput(GameObject* player, double dt, double posX, double posY, double theta);
   void ProcessMouseClickMovement();
   void HandleBallCollision(GameObject* player);
@@ -86,11 +86,6 @@ class Game {
   SpriteRenderer* renderer;
   LineRenderer* line_renderer;
 
-  // Algo
-  AlgoName current_algo;
-  RRTX rrtx_planner;
-  MainStrategy m_strategy;
-
   bool is_auto_mode = true;
   bool passive = false;
 
@@ -98,6 +93,13 @@ class Game {
   double sim_clock = 0;
 
   std::mt19937 random_gen{std::random_device{}()};
+  
+  
+  //        --------- EVENT MANAGEMENT ---------
+  std::unordered_set<int> m_KeysDown;
+ // Following connections are beacuse EventBus needs us to store Connections for the events we have subscribed to.
+  Connection m_KeyPressedConn;
+  Connection m_KeyReleasedConn;
 };
 
 #endif

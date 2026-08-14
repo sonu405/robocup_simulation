@@ -2,6 +2,7 @@
 #include "BallTrajectory.h"
 
 #include <algorithm>
+#include <limits>
 #include "ITrajectory.h"
 #include "glm/detail/func_geometric.hpp"
 
@@ -38,10 +39,12 @@ double BallTrajectory::ballRollTime(vec2 target, vec2 curr_vel, vec2 curr_pos) c
   if (v_curr < v_switch) {
     // solving 0.5 * a_roll * t^2 + v_current * t - d = 0 for t
     double coeffa = 0.5 * a_roll; 
-    double deter = sqrt(v_curr * v_curr - 4 * coeffa * (- dist));
+    double discriminant = v_curr * v_curr - 4 * coeffa * (- dist);
+    if (discriminant < 0.0f) return std::numeric_limits<double>::infinity();
+    double sqrt_disc = sqrt(discriminant);
 
-    double t1 = (- v_curr +  deter)   / (2  *  coeffa);
-    double t2 = (- v_curr -  deter)   / (2  *  coeffa);
+    double t1 = (- v_curr +  sqrt_disc)   / (2  *  coeffa);
+    double t2 = (- v_curr -  sqrt_disc)   / (2  *  coeffa);
 
     return choose_root(t1, t2);
   }
@@ -50,19 +53,23 @@ double BallTrajectory::ballRollTime(vec2 target, vec2 curr_vel, vec2 curr_pos) c
 
   if (dist < d_switch) {
     double coeffa = 0.5 * a_slide; 
-    double deter = sqrt(v_curr * v_curr - 4 * coeffa * (- dist));
+    double discriminant = v_curr * v_curr - 4 * coeffa * (- dist);
+    if (discriminant < 0.0f) return std::numeric_limits<double>::infinity();
+    double sqrt_disc = sqrt(discriminant);
 
-    double t1 = (- v_curr +  deter)   / (2  *  coeffa);
-    double t2 = (- v_curr -  deter)   / (2  *  coeffa);
+    double t1 = (- v_curr +  sqrt_disc)   / (2  *  coeffa);
+    double t2 = (- v_curr -  sqrt_disc)   / (2  *  coeffa);
 
     return choose_root(t1, t2);
   }
 
   double coeffa = 0.5 * a_roll; 
-  double deter = sqrt(v_switch * v_switch - 4 * coeffa * (- (dist - d_switch)));
+  double discriminant = v_switch * v_switch - 4 * coeffa * (- (dist - d_switch));
+  if (discriminant < 0.0f) return std::numeric_limits<double>::infinity();
+  double sqrt_disc = sqrt(discriminant);
 
-  double t1 = (- v_switch +  deter)   / (2  *  coeffa);
-  double t2 = (- v_switch -  deter)   / (2  *  coeffa);
+  double t1 = (- v_switch +  sqrt_disc)   / (2  *  coeffa);
+  double t2 = (- v_switch -  sqrt_disc)   / (2  *  coeffa);
 
   return t_switch + choose_root(t1, t2);
 }

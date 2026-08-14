@@ -21,24 +21,27 @@ MouseMode::MouseMode(GameContext& ctx, std::shared_ptr<EventBus> bus): ctx_(ctx)
 
 void MouseMode::onUpdate(GameContext& ctx, double dt) const {
 
-  auto& [sim_clock, team1_players, _, _] = ctx;
+  auto& [sim_clock, team1_players, _res, _ball] = ctx;
   auto& robot = team1_players[0];
     
-  vec2 initial_vel = robot.trajectory->velocityAt(sim_clock);
-  double initial_ang_vel = robot.trajectory->angVelocityAt(sim_clock);
+  if (robot.trajectory) {
+    robot.velocity = robot.trajectory->velocityAt(sim_clock);
+    robot.ang_vel = robot.trajectory->angVelocityAt(sim_clock);
 
-  robot.trajectory = std::make_unique<LinearTrajectory>(LinearTrajectory(
-      sim_clock, robot.position, robot.getTarget(), robot.rotation,
-      initial_vel, initial_ang_vel, robot.getTargetRotation()));
-
-
-  robot.velocity = robot.trajectory->velocityAt(sim_clock);
-  robot.ang_vel = robot.trajectory->angVelocityAt(sim_clock);
-
-  robot.position += (float)dt * robot.velocity;
-  robot.rotation += robot.ang_vel * dt;
+    robot.position += (float)dt * robot.velocity;
+    robot.rotation += robot.ang_vel * dt;
+  }
 }
 
 void MouseMode::onMouseClick(const MouseClickEvent& e) {
-  ctx_.team1_players[0].setTarget(e.coordinates);
+  auto& robot = ctx_.team1_players[0];
+  vec2 new_target = e.coordinates - vec2(robot.radius, robot.radius);
+  robot.setTarget(new_target);
+
+  vec2 initial_vel = robot.trajectory ? robot.trajectory->velocityAt(ctx_.sim_clock) : robot.velocity;
+  double initial_ang_vel = robot.trajectory ? robot.trajectory->angVelocityAt(ctx_.sim_clock) : robot.ang_vel;
+
+  robot.trajectory = std::make_unique<LinearTrajectory>(LinearTrajectory(
+      ctx_.sim_clock, robot.position, robot.getTarget(), robot.rotation,
+      initial_vel, initial_ang_vel, robot.getTargetRotation()));
 }

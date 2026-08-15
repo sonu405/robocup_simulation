@@ -1,0 +1,3 @@
+RobotCommandMsg.segments_x max_count:3
+RobotCommandMsg.segments_y max_count:3
+RobotCommandMsg.segments_w max_count:3

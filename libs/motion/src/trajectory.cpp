@@ -66,7 +66,7 @@ void SingleDOF::solveAll(double total_dist, double initial_vel) {
     //           << " dur=" << seg.duration << " covered=" << distance_covered
     //           << '\n';
 
-    segments.push_back(seg);
+    segments_.push_back(seg);
   }
 }
 
@@ -114,8 +114,9 @@ Segment SingleDOF::solveCase3(double intial_vel_seg) {
 }
 
 double SingleDOF::velocityAt(double t) const {
+  std::cout << "I have " << segments_.size() << " segments;" << std::endl; 
   double t_elapsed = 0.0;
-  for (const auto& seg : segments) {
+  for (const auto& seg : segments_) {
     if (t <= t_elapsed + seg.duration) {
       double dt = t - t_elapsed;
       double v = seg.vel_start + seg.accel * dt;
@@ -128,7 +129,7 @@ double SingleDOF::velocityAt(double t) const {
 
 double SingleDOF::positionAt(double t) const {
   double t_elapsed = 0.0;
-  for (const auto& seg : segments) {
+  for (const auto& seg : segments_) {
     if (t <= t_elapsed + seg.duration) {
       double dt = t - t_elapsed;
       double p = seg.pos_start + seg.vel_start * dt + 0.5 * seg.accel * dt * dt;
@@ -137,8 +138,8 @@ double SingleDOF::positionAt(double t) const {
     t_elapsed += seg.duration;
   }
   // past the end: return final segment's landing position
-  if (!segments.empty()) {
-    const auto& last = segments.back();
+  if (!segments_.empty()) {
+    const auto& last = segments_.back();
     return dir_sign * (last.pos_start + distanceOf(last));
   }
   return 0.0;
@@ -187,4 +188,11 @@ glm::vec2 Synced2D::positionAt(double t) const {
 glm::vec2 Synced2D::velocityAt(double t) const {
   return glm::vec2(x.velocityAt(std::min(t, totalTime())),
                     y.velocityAt(std::min(t, totalTime())));
+}
+
+const std::vector<Segment>& Synced2D::segmentsX() const {
+  return x.segments();
+}
+const std::vector<Segment>& Synced2D::segmentsY() const {
+  return y.segments();
 }

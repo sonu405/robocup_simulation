@@ -40,7 +40,7 @@ class Game {
 
   bool Running();
 
-  const std::vector<Robot*>& GetTeam1Players() const;
+  const std::vector<Robot>& GetTeam1Players() const;
 
   //        --------- EVENT MANAGEMENT ---------
   void OnKeyPressed(const KeyPressedEvent& e);

@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cmath>
 #include <vector>
 #include "GameConfig.h"
 #include "glm/glm.hpp"
@@ -61,7 +60,7 @@ public:
     return seg.vel_start + seg.accel * seg.duration;
   }
 
-  const std::vector<Segment>& get_segments() const { return segments; }
+  const std::vector<Segment>& segments() const { return segments_; }
   double totalTime() const { return t_total; }
 
 
@@ -83,7 +82,7 @@ public:
   double t_total = 0.0;
 
   double dir_sign = 1.0;
-  std::vector<Segment> segments;
+  std::vector<Segment> segments_;
 };
 
 
@@ -101,4 +100,7 @@ class Synced2D {
   double velocityAtY(double t) const;
   glm::vec2 velocityAt(double t) const;
   glm::vec2 positionAt(double t) const;
+
+  const std::vector<Segment>& segmentsX() const;
+  const std::vector<Segment>& segmentsY() const;
 };

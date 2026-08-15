@@ -271,8 +271,8 @@ void Game::DoCollisions() {
   for (GameObject* p : team2_players) HandleBallCollision(p);
 }
 
-const std::vector<Robot*>& Game::GetTeam1Players() const {
-  return team1_players;
+const vector<Robot>& Game::GetTeam1Players() const {
+  return ctx_.team1_players;
 }
 
 void Game::HandleManualKick() {

@@ -23,7 +23,7 @@ TEST_F(SingleDOFTest, StaticHelpers) {
 TEST_F(SingleDOFTest, DefaultConstructor) {
   SingleDOF dof;
   EXPECT_EQ(dof.totalTime(), 0.0);
-  EXPECT_TRUE(dof.get_segments().empty());
+  EXPECT_TRUE(dof.segments().empty());
   EXPECT_EQ(dof.velocityAt(0.0), 0.0);
   EXPECT_EQ(dof.positionAt(0.0), 0.0);
 }
@@ -86,7 +86,7 @@ TEST_F(SingleDOFTest, TrapezoidalProfile) {
   EXPECT_NEAR(dof.totalTime(), 12.0, 1e-3);
 
   // Check segments
-  const auto& segs = dof.get_segments();
+  const auto& segs = dof.segments();
   ASSERT_EQ(segs.size(), 3u);
 
   // Accel segment
@@ -148,7 +148,7 @@ TEST_F(SingleDOFTest, InitialNegativeVelocity) {
   // Max acc = 5 m/s^2. Must first brake to 0 velocity: duration = 10/5 = 2s
   SingleDOF dof(0.0, 50.0, -10.0, 20.0, 5.0);
 
-  const auto& segs = dof.get_segments();
+  const auto& segs = dof.segments();
   ASSERT_GE(segs.size(), 2u);
 
   // First segment should be Case 1 (braking in normalized frame)
@@ -166,7 +166,7 @@ TEST_F(SingleDOFTest, InitialOverspeedVelocity) {
   // Must first decelerate from 30 to 20 m/s (duration = (30-20)/5 = 2s)
   SingleDOF dof(0.0, 200.0, 30.0, 20.0, 5.0);
 
-  const auto& segs = dof.get_segments();
+  const auto& segs = dof.segments();
   ASSERT_GE(segs.size(), 2u);
 
   // First segment is Case 3 (decelerating to max_vel)

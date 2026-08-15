@@ -30,3 +30,12 @@ vec2 LinearTrajectory::getStart() const { return start_pos; }
 vec2 LinearTrajectory::getEnd() const { return end_pos; }
 
 double LinearTrajectory::totalAngTime() const {return thetaDOF.totalTime();}
+
+
+LinearTrajSegments LinearTrajectory::getSegments() const {
+  return LinearTrajSegments {
+    .xSegs = planar.segmentsX(),
+    .ySegs = planar.segmentsY(),
+    .wSegs = thetaDOF.segments()
+  };
+}

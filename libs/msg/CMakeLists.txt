@@ -21,6 +21,7 @@ endif()
 foreach(PROTO_FILE ${PROTO_FILES})
   # Get the .proto file without extension
   get_filename_component(PROTO_NAME ${PROTO_FILE} NAME_WE)
+  set(OPTIONS_FILE ${PROTO_DIR}/${PROTO_NAME}.options)
 
   # For cpp (nanopb)
   add_custom_command(
@@ -31,8 +32,9 @@ foreach(PROTO_FILE ${PROTO_FILES})
       --proto_path=${PROTO_DIR}
       --plugin=protoc-gen-nanopb=${CMAKE_CURRENT_SOURCE_DIR}/nanopb/generator/protoc-gen-nanopb${NANOPB_PLUGIN_EXT}
       --nanopb_out=${NANOPB_GEN_DIR}
+      --nanopb_opt=-f${OPTIONS_FILE}
       ${PROTO_FILE}
-    DEPENDS ${PROTO_FILE}
+    DEPENDS ${PROTO_FILE} ${OPTIONS_FILE}
     COMMENT "Running nanopb generator on ${PROTO_NAME}.proto"
     VERBATIM
   )

@@ -1,15 +1,23 @@
 syntax = "proto3";
 
+message TrajectorySegment {
+  float accel = 1;     // constant acc applied during the segment
+  float duration = 2;  // duration of the segment
+  float vel_start = 3;
+  float pos_start = 4;
+}
+
 message RobotCommandMsg {
   uint32 id = 1;
-  float vx = 2;
-  float vy = 3;
-  float w = 4;
-  float camX = 5;
-  float camY = 6;
-  float camTheta = 7;
-  float chargeVal = 8;
-  float kickVal = 9;
+  float camX = 2;
+  float camY = 3;
+  float camTheta = 4;
+  float chargeVal = 5;
+  float kickVal = 6;
+
+  repeated TrajectorySegment segments_x = 7;
+  repeated TrajectorySegment segments_y = 8;
+  repeated TrajectorySegment segments_w = 9;
 }
 
 message RobotResponseMsg {

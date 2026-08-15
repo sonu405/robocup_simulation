@@ -202,14 +202,10 @@ void Game::Render() {
 
     for (Robot& robot : ctx_.team1_players) {
       vec2 target = robot.trajectory->getEnd() + robot.size * 0.5f;
-      line_renderer->DrawLine(robot.GetCenter(), target,
+      line_renderer->DrawLine(metersToPixels( robot.GetCenter()), metersToPixels(target),
                               glm::vec3(0.0f, 1.0f, 0.0f));
       robot.Draw(*renderer);
     }
-
-    // for (GameObject* p : team2_players) p->Draw(*renderer);
-
-    // ball->Draw(*renderer);
   }
 }
 

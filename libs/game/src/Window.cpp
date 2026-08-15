@@ -103,12 +103,10 @@ void Window::InstallCallbacks() {
   glfwSetMouseButtonCallback(
       m_Window, [](GLFWwindow* w, int button, int action, int /*mods*/) {
         auto* data = static_cast<WindowData*>(glfwGetWindowUserPointer(w));
-        std::cout << "DID REACHE HERE" << std::endl;
         if (!data || !data->Bus) return;
 
         if (action == GLFW_PRESS) {
           double x, y;
-          std::cout << "REACHED THE MOUSE PRESS" << std::endl;
           glfwGetCursorPos(w, &x, &y);
           data->Bus->Publish(MouseClickEvent{ vec2(x, y) });
         } 

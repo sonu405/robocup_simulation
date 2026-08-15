@@ -1,11 +1,15 @@
 #include "Game.h"
+
 #include <complex.h>
 
 #include <algorithm>
+#include <concepts>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
 #include <random>
+#include <utility>
+#include <variant>
 #include <vector>
 
 #include "BallTrajectory.h"
@@ -22,6 +26,7 @@
 #include "glm/detail/func_geometric.hpp"
 #include "glm/detail/func_trigonometric.hpp"
 #include "glm/detail/type_vec.hpp"
+#include "ResourceManager.h"
 
 #ifndef SHADER_DIR
 #define SHADER_DIR ""
@@ -48,7 +53,24 @@ using std::unique_ptr;
 using std::vector;
 
 Game::Game()
-    : state(GAME_ACTIVE),
+    : 
+    resource_manager(LoadResources()),
+    ctx_(
+      GameContext(
+          sim_clock,
+          Ball(sim_clock,
+               vec2(GameConfig::player_radius * 2.0f + 5.0f,
+                    GameConfig::player_radius - GameConfig::ball_radius),
+               GameConfig::ball_radius,
+               vec2(GameConfig::initial_ball_velocity.first,
+                    GameConfig::initial_ball_velocity.second),
+               resource_manager.GetTexture("ball"), true),
+               resource_manager
+          )
+    ),
+      // mode_(MouseMode(ctx_, game_window.Bus())),
+      mode_(std::in_place_type<MouseMode>, ctx_, game_window.Bus()),
+      state(GAME_ACTIVE),
       game_window(SystemConstants::screen_width, SystemConstants::screen_height,
                   "Soccer Simulator") {
   std::cout << "          KEYBOARD CONTROLS             " << std::endl;
@@ -57,10 +79,7 @@ Game::Game()
   std::cout << "  [N] - Toggle Strategy Logs            " << std::endl;
   std::cout << "  [K] - Kick Ball                       " << std::endl;
   std::cout << "  [L] - Toggle Auto / Manual Mode       " << std::endl;
-  resource_manager.LoadShader(SHADER_DIR "sprite.vs", SHADER_DIR "sprite.fs",
-                              nullptr, "sprite");
-  resource_manager.LoadShader(SHADER_DIR "line.vs", SHADER_DIR "line.fs",
-                              nullptr, "line_renderer");
+
   glm::mat4 projection = glm::ortho(
       0.0f, static_cast<float>(SystemConstants::screen_width),
       static_cast<float>(SystemConstants::screen_height), 0.0f, -1.0f, 1.0f);
@@ -72,12 +91,6 @@ Game::Game()
   resource_manager.GetShader("line_renderer")
       .SetMatrix4("projection", projection);
 
-  resource_manager.LoadTexture(TEXTURE_DIR "background.jpg", false,
-                               "background");
-  resource_manager.LoadTexture(TEXTURE_DIR "awesomeface.png", true, "face");
-  resource_manager.LoadTexture(TEXTURE_DIR "robot.png", true, "robot");
-
-  ObjectPosInit();  // initiliase players and ball positions
 
   static Shader shader = resource_manager.GetShader("sprite");
   renderer = new SpriteRenderer(shader);
@@ -103,6 +116,19 @@ void Game::Exit() {
 
 Game::~Game() { Exit(); }
 
+void Game::tick(float dt) {
+  ctx_.sim_clock += dt;
+
+  std::visit([&](const auto& m) { m.onUpdate(ctx_, dt); }, mode_);
+
+
+  glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+  glClear(GL_COLOR_BUFFER_BIT);
+
+  Render();
+  glfwSwapBuffers(game_window.m_Window);
+}
+
 bool Game::Running() { return !glfwWindowShouldClose(game_window.m_Window); }
 
 void Game::Cleanup() {
@@ -122,79 +148,13 @@ void Game::Cleanup() {
   ball = nullptr;
 }
 
-void Game::ObjectPosInit() {
-  // Team 1 players
-  // Initialize 4 players at 4 corners of the field.
-
-  std::vector<vec2> player_positions;
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.1f,
-  //          SystemConstants::screen_height * 0.1f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.4f,
-           SystemConstants::screen_height * 0.2f -
-           GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.7f,
-           SystemConstants::screen_height * 0.3f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.6f,
-           SystemConstants::screen_height * 0.4f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.5f,
-           SystemConstants::screen_height * 0.5f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.4f,
-  //          SystemConstants::screen_height * 0.6f - GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.3f,
-           SystemConstants::screen_height * 0.7f -
-           GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.7f,
-           SystemConstants::screen_height * 0.2f - GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.95f,
-  //          SystemConstants::screen_height * 0.9f -
-  //          GameConfig::player_radius));
-  // player_positions.push_back(
-  //     vec2(SystemConstants::screen_width * 0.1f,
-  //          SystemConstants::screen_height * 0.05f -
-          //  GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.95f,
-           SystemConstants::screen_height * 0.9f -
-           GameConfig::player_radius));
-  player_positions.push_back(
-      vec2(SystemConstants::screen_width * 0.1f,
-           SystemConstants::screen_height * 0.05f -
-           GameConfig::player_radius));
-
-  for (int i = 0; i < player_positions.size(); i++) { Robot* p = new Robot( i,
-        sim_clock, player_positions[i], GameConfig::player_radius,
-        vec2(GameConfig::player_velocity, GameConfig::player_velocity),
-        resource_manager.GetTexture("robot"), false);
-
-    team1_players.push_back((Robot*)p);
-  }
-
-  // Ball
-  vec2 ballPos = player_positions[0] +
-                 vec2(GameConfig::player_radius * 2.0f + 5.0f,
-                      GameConfig::player_radius - GameConfig::ball_radius);
-  ball = new Ball(sim_clock, ballPos, GameConfig::ball_radius,
-                  vec2(GameConfig::initial_ball_velocity.first,
-                       GameConfig::initial_ball_velocity.second),
-                  resource_manager.GetTexture("face"), true);
-  ball->trajectory = std::make_unique<BallTrajectory>(BallTrajectory(
-      sim_clock, 0, ball->position, vec2(1.0f, 1.0f), ball->radius));
-}
-
 void Game::UpdateSimulation(double dt) {
   sim_clock += dt;
   // HandleManualKick();
 
-  HandleBallMotion(dt);  // For testing right now
+
+
+  // HandleBallMotion(dt);  // For testing right now
 
   // ball->Move(dt, SystemConstants::screen_width,
   // SystemConstants::screen_height);
@@ -206,11 +166,11 @@ void Game::UpdateSimulation(double dt) {
   //   if (!p->lock) movableBot = p;
 
   // This generates trajectories for robot movement
-  UpdateRandomRobotMovement(dt);
+  // UpdateRandomRobotMovement(dt);
 
-  for (auto* robot : team1_players) {
-    UpdateManualMotion(robot, dt);
-  }
+  // for (auto* robot : team1_players) {
+  //   UpdateManualMotion(robot, dt);
+  // }
 
 #warning handle the collisions correctly; the previous collision handling sucks for the curent logic.
   // this->DoCollisions();
@@ -227,10 +187,8 @@ void Game::Update(double dt) { UpdateSimulation(dt); }
 void Game::ProcessInput(double dt, double posX, double posY, double theta) {
   glfwPollEvents();
 
-  ProcessMouseClickMovement();
-
-  for (Robot* p : team1_players) ProcessPlayerInput(p, dt, posX, posY, theta);
-  for (Robot* p : team2_players) ProcessPlayerInput(p, dt, posX, posY, theta);
+  // for (Robot* p : team1_players) ProcessPlayerInput(p, dt, posX, posY, theta);
+  // for (Robot* p : team2_players) ProcessPlayerInput(p, dt, posX, posY, theta);
 }
 
 void Game::Render() {
@@ -242,16 +200,12 @@ void Game::Render() {
         0.0f);
     // this->Levels[this->level].Draw(*renderer);
 
-    for (GameObject* p : team1_players) {
-      vec2 target = p->trajectory->getEnd() + p->size * 0.5f;
-      line_renderer->DrawLine(p->GetCenter(), target,
+    for (Robot& robot : ctx_.team1_players) {
+      vec2 target = robot.trajectory->getEnd() + robot.size * 0.5f;
+      line_renderer->DrawLine(metersToPixels( robot.GetCenter()), metersToPixels(target),
                               glm::vec3(0.0f, 1.0f, 0.0f));
-      p->Draw(*renderer);
+      robot.Draw(*renderer);
     }
-
-    for (GameObject* p : team2_players) p->Draw(*renderer);
-
-    ball->Draw(*renderer);
   }
 }
 
@@ -368,7 +322,6 @@ void Game::UpdateManualMotion(GameObject* robot, double dt) {
   robot->position += (float)dt * robot->velocity;
   robot->rotation += robot->ang_vel * dt;
 }
-
 
 void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX,
                               double posY, double theta) {
@@ -518,41 +471,6 @@ void Game::ProcessPlayerInput(GameObject* Player, double dt, double posX,
   }
 }
 
-void Game::ProcessMouseClickMovement() {
-  // printing coordinates of the field where the mouse clicks
-  if (glfwGetMouseButton(this->game_window.m_Window, GLFW_MOUSE_BUTTON_LEFT) ==
-      GLFW_PRESS) {
-    double xpos, ypos;
-    glfwGetCursorPos(this->game_window.m_Window, &xpos, &ypos);
-
-    std::cout << "Mouse clicked at: (" << xpos << ", " << ypos << ")\n";
-  }
-
-  /*
-  Handling the case when the mouse clicks in the manual mode, we use our custom
-  bang bang profiler to move there.
-  */
-  static bool prevLeftClick = false;
-  bool leftClick = glfwGetMouseButton(this->game_window.m_Window,
-                                      GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
-  if (!prevLeftClick && leftClick) {
-    double xpos, ypos;
-    glfwGetCursorPos(this->game_window.m_Window, &xpos, &ypos);
-
-    Robot* robot = team1_players[0];
-
-    // robot->trajectory = std::make_unique<LinearTrajectory>(
-    //     LinearTrajectory(sim_clock, robot->position, vec2(xpos, ypos),
-    //                      robot->rotation, robot->velocity, robot->ang_vel,
-    //                      robot->rotation));
-    std::cout << "robot->current_rotation: " << robot->rotation
-              << "\r\n target rotation: " << robot->getTargetRotation()
-              << "\r\n";
-    robot->setTargetRotation(robot->rotation + glm::radians(270.0));
-  }
-
-  prevLeftClick = leftClick;
-}
 
 void Game::HandleBallCollision(GameObject* player) {
   Collision result = CheckCollision(*ball, *player);
@@ -648,8 +566,10 @@ void Game::UpdateRandomRobotMovement(double dt) {
         // Find the robot time to ball
         optional<double> time = robot->timeToInterceptBall(ball);
         if (!time) {
-          #warning If the ball is outside the field (case of !time), why set to IDLE? 
-          robot->setState(RobotState::Idle);   // don't get stuck — let assignRobotRoles retry next tick
+#warning If the ball is outside the field (case of !time), why set to IDLE?
+          robot->setState(
+              RobotState::Idle);  // don't get stuck — let assignRobotRoles
+                                  // retry next tick
           break;  // ball is outside the court so can't be intercepted
         }
 
@@ -799,7 +719,8 @@ bool Game::isCollisionOnTrajectory(GameObject* robot, IObstacle* obstacle) {
   */
   double acc_time = sim_clock;
   double end_time = sim_clock + robot->trajectory->totalTime();
-  // double end_time = std::min(sim_clock + robot->trajectory->totalTime(), sim_clock + GameConfig::REPLAN_HORIZON);
+  // double end_time = std::min(sim_clock + robot->trajectory->totalTime(),
+  // sim_clock + GameConfig::REPLAN_HORIZON);
 
   while (acc_time < end_time) {
     /*
@@ -1029,6 +950,20 @@ void Game::OnKeyReleased(const KeyReleasedEvent& e) {
   m_KeysDown.erase(e.KeyCode);
 }
 
-bool Game::isKeyDown(int keyCode) const {
-  return m_KeysDown.contains(keyCode);
+bool Game::isKeyDown(int keyCode) const { return m_KeysDown.contains(keyCode); }
+
+ResourceManager Game::LoadResources() {
+  ResourceManager rm;
+
+  rm.LoadShader(SHADER_DIR "sprite.vs", SHADER_DIR "sprite.fs",
+                              nullptr, "sprite");
+  rm.LoadShader(SHADER_DIR "line.vs", SHADER_DIR "line.fs",
+                              nullptr, "line_renderer");
+
+  rm.LoadTexture(TEXTURE_DIR "background.jpg", false,
+                               "background");
+  rm.LoadTexture(TEXTURE_DIR "awesomeface.png", true, "ball");
+  rm.LoadTexture(TEXTURE_DIR "robot.png", true, "robot");
+
+  return rm;
 }

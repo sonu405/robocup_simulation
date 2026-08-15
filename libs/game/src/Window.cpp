@@ -4,6 +4,7 @@
 
 #include "Event.h"
 #include "EventBus.h"
+#include "GLFW/glfw3.h"
 
 bool keys[1024] = {};
 bool keys_processed[1024] = {};
@@ -13,8 +14,6 @@ void Window::FramebufferSizeCallback(GLFWwindow* window, int width,
   glViewport(0, 0, width, height);
 }
 
-void KeyCallback(GLFWwindow* gl_window, int key, int scancode, int action,
-                 int mode) {}
 
 void Window::KeyCallback(GLFWwindow* gl_window, int key, int scancode,
                          int action, int mode) {
@@ -69,7 +68,6 @@ Window::Window(int Width, int Height, const char* title) {
   std::cout << "[INFO] [Window]: OpenGL Version: " << glGetString(GL_VERSION)
             << std::endl;
 
-  glfwSetKeyCallback(m_Window, KeyCallback);
   glfwSetFramebufferSizeCallback(m_Window, FramebufferSizeCallback);
 
   int fb_width, fb_height;
@@ -77,6 +75,8 @@ Window::Window(int Width, int Height, const char* title) {
   glViewport(0, 0, fb_width, fb_height);
   glEnable(GL_BLEND);
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+  InstallCallbacks();
 }
 
 Window::~Window() {
@@ -92,10 +92,23 @@ void Window::InstallCallbacks() {
 
     if (action == GLFW_PRESS) {
       data->Bus->Publish(KeyPressedEvent{key, 0});
+      std::cout << "REACHED THE KEY PRESS" << std::endl;
     } else if (action == GLFW_REPEAT) {
       data->Bus->Publish(KeyPressedEvent{key, 1});
     } else if (action == GLFW_RELEASE) {
       data->Bus->Publish(KeyReleasedEvent{key});
     }
   });
+
+  glfwSetMouseButtonCallback(
+      m_Window, [](GLFWwindow* w, int button, int action, int /*mods*/) {
+        auto* data = static_cast<WindowData*>(glfwGetWindowUserPointer(w));
+        if (!data || !data->Bus) return;
+
+        if (action == GLFW_PRESS) {
+          double x, y;
+          glfwGetCursorPos(w, &x, &y);
+          data->Bus->Publish(MouseClickEvent{ vec2(x, y) });
+        } 
+      });
 }

@@ -1,8 +1,10 @@
 #include "GameObject.h"
 #include <memory>
 
+#include "Game.h"
 #include "GameConfig.h"
 #include "LinearTrajectory.h"
+#include "SystemConstants.h"
 #include "memory"
 
 using glm::vec2;
@@ -66,7 +68,9 @@ GameObject::GameObject(double sim_clock, vec2 pos, float radius, vec2 velocity, 
 }
 
 void GameObject::Draw(SpriteRenderer& renderer) {
-  renderer.DrawSprite(this->sprite, this->position, this->size, this->rotation,
+  vec2 screenPos =  Game::metersToPixels(this->position);
+  vec2 screenSize = Game::metersToPixels(this->size);
+  renderer.DrawSprite(this->sprite, screenPos, screenSize, this->rotation,
                       this->color);
 }
 

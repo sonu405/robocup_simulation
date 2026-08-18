@@ -5,7 +5,6 @@
 
 #include "glm/vec2.hpp"
 
-
 void SingleDOF::solveAll(double total_dist, double initial_vel) {
   const double eps = 1e-9;
   double pos_accum = 0;  // normalized
@@ -25,8 +24,7 @@ void SingleDOF::solveAll(double total_dist, double initial_vel) {
     } else if (initial_vel > max_vel) {
       seg = solveCase3(initial_vel);
 
-    } else if ((std::abs(initial_vel - max_vel) < eps) &&
-               total_dist > braking_dist + eps) {
+    } else if ((std::abs(initial_vel - max_vel) < eps) && total_dist > braking_dist + eps) {
       seg = solveCase2_2(total_dist, initial_vel);
 
     } else if (initial_vel < max_vel && total_dist > braking_dist + eps) {
@@ -80,8 +78,7 @@ Segment SingleDOF::solveCase1(double initial_vel_seg) {
 Segment SingleDOF::solveCase2_1(double total_dist, double initial_vel_seg) {
   // w1 is the velocity at t1 where t1 is the time when the vehicle has to start
   // decelerating in order to avoid overshooting the destination.
-  double w1 =
-      sqrt(total_dist * max_acc + (initial_vel_seg * initial_vel_seg) / 2);
+  double w1 = sqrt(total_dist * max_acc + (initial_vel_seg * initial_vel_seg) / 2);
 
   double tI = (max_vel - initial_vel_seg) / max_acc;
   double tII = (w1 - initial_vel_seg) / max_acc;
@@ -114,13 +111,12 @@ Segment SingleDOF::solveCase3(double intial_vel_seg) {
 }
 
 double SingleDOF::velocityAt(double t) const {
-  std::cout << "I have " << segments_.size() << " segments;" << std::endl; 
   double t_elapsed = 0.0;
   for (const auto& seg : segments_) {
     if (t <= t_elapsed + seg.duration) {
       double dt = t - t_elapsed;
       double v = seg.vel_start + seg.accel * dt;
-      return dir_sign * v;
+      return dir_sign_ * v;
     }
     t_elapsed += seg.duration;
   }
@@ -133,20 +129,24 @@ double SingleDOF::positionAt(double t) const {
     if (t <= t_elapsed + seg.duration) {
       double dt = t - t_elapsed;
       double p = seg.pos_start + seg.vel_start * dt + 0.5 * seg.accel * dt * dt;
-      return dir_sign * p;
+      return dir_sign_ * p;
     }
     t_elapsed += seg.duration;
   }
   // past the end: return final segment's landing position
   if (!segments_.empty()) {
     const auto& last = segments_.back();
-    return dir_sign * (last.pos_start + distanceOf(last));
+    return dir_sign_ * (last.pos_start + distanceOf(last));
   }
   return 0.0;
 }
 
-Synced2D::Synced2D(glm::vec2 initial_pos, glm::vec2 final_pos,
-                   glm::vec2 initial_vel, double max_vel, double max_acc) {
+int SingleDOF::dir_sign() const {
+  return dir_sign_;
+}
+
+Synced2D::Synced2D(glm::vec2 initial_pos, glm::vec2 final_pos, glm::vec2 initial_vel,
+                   double max_vel, double max_acc) {
   double alpha = std::numbers::pi_v<double> / 4;
   double alpha_min = 0;
   double alpha_max = std::numbers::pi_v<double> / 2;
@@ -176,18 +176,22 @@ Synced2D::Synced2D(glm::vec2 initial_pos, glm::vec2 final_pos,
   tf = std::max(x.totalTime(), y.totalTime());
 }
 
-double Synced2D::totalTime() const { return tf; }
-double Synced2D::velocityAtX(double t) const { return x.velocityAt(t); }
-double Synced2D::velocityAtY(double t) const { return y.velocityAt(t); }
+double Synced2D::totalTime() const {
+  return tf;
+}
+double Synced2D::velocityAtX(double t) const {
+  return x.velocityAt(t);
+}
+double Synced2D::velocityAtY(double t) const {
+  return y.velocityAt(t);
+}
 
 glm::vec2 Synced2D::positionAt(double t) const {
-  return glm::vec2(x.positionAt(std::min(t, totalTime())),
-                   y.positionAt(std::min(t, totalTime())));
+  return glm::vec2(x.positionAt(std::min(t, totalTime())), y.positionAt(std::min(t, totalTime())));
 }
 
 glm::vec2 Synced2D::velocityAt(double t) const {
-  return glm::vec2(x.velocityAt(std::min(t, totalTime())),
-                    y.velocityAt(std::min(t, totalTime())));
+  return glm::vec2(x.velocityAt(std::min(t, totalTime())), y.velocityAt(std::min(t, totalTime())));
 }
 
 const std::vector<Segment>& Synced2D::segmentsX() const {
@@ -195,4 +199,10 @@ const std::vector<Segment>& Synced2D::segmentsX() const {
 }
 const std::vector<Segment>& Synced2D::segmentsY() const {
   return y.segments();
+}
+int Synced2D::dir_signX() const {
+  return x.dir_sign();
+}
+int Synced2D::dir_signY() const {
+  return y.dir_sign();
 }

@@ -1,4 +1,3 @@
-option(BUILD_ON_STM ON)
 
 if(BUILD_ON_STM)
 # Libraries only used for stm

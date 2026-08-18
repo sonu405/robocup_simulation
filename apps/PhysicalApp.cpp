@@ -11,9 +11,8 @@
 
 using Clock = std::chrono::steady_clock;
 
-RobotCommands PrepareRobotCommands(Game& soccer,
-                                   const std::vector<CameraValues>& cam_vals) {
-  RobotCommands robot_cmds;
+RobotCommands PrepareRobotCommands(Game& soccer, const std::vector<CameraValues>& cam_vals) {
+  RobotCommands robot_cmds{};
 
   int robot_id = 0;
   for (const Robot& p : soccer.GetTeam1Players()) {
@@ -21,7 +20,7 @@ RobotCommands PrepareRobotCommands(Game& soccer,
     // if (robot_id > cam_vals.size()) break;
     int cam_idx = robot_id - 1;
 
-    RobotCommandMsg msg = robot_cmds[robot_id];
+    RobotCommandMsg& msg = robot_cmds[robot_id];
 
     if (cam_idx < cam_vals.size()) {
       msg.id = cam_vals[cam_idx].id;
@@ -39,12 +38,21 @@ RobotCommands PrepareRobotCommands(Game& soccer,
     auto* traj = dynamic_cast<LinearTrajectory*>(p.trajectory.get());
     LinearTrajSegments traj_segments = traj->getSegments();
 
+    std::cout << "---- TRAJ SEGMENTS SIZES ------ \n"
+              << "x: " << traj_segments.xSegs.size()
+              << "\n"
+                 "y: "
+              << traj_segments.ySegs.size()
+              << "\n"
+                 "w: "
+              << traj_segments.wSegs.size() << "\n"
+              << std::endl;
+
     size_t nx = std::min(traj_segments.xSegs.size(), static_cast<size_t>(3));
-    msg.segments_x_count = traj_segments.xSegs.size();
+    msg.segments_x_count = nx;
     for (size_t i = 0; i < nx; i++) {
       msg.segments_x[i].accel = traj_segments.xSegs[i].accel;
       msg.segments_x[i].duration = traj_segments.xSegs[i].duration;
-      msg.segments_x[i].pos_start = traj_segments.xSegs[i].pos_start;
       msg.segments_x[i].vel_start = traj_segments.xSegs[i].vel_start;
     }
 
@@ -53,7 +61,6 @@ RobotCommands PrepareRobotCommands(Game& soccer,
     for (size_t i = 0; i < ny; i++) {
       msg.segments_y[i].accel = traj_segments.ySegs[i].accel;
       msg.segments_y[i].duration = traj_segments.ySegs[i].duration;
-      msg.segments_y[i].pos_start = traj_segments.ySegs[i].pos_start;
       msg.segments_y[i].vel_start = traj_segments.ySegs[i].vel_start;
     }
 
@@ -62,37 +69,34 @@ RobotCommands PrepareRobotCommands(Game& soccer,
     for (size_t i = 0; i < nw; i++) {
       msg.segments_w[i].accel = traj_segments.wSegs[i].accel;
       msg.segments_w[i].duration = traj_segments.wSegs[i].duration;
-      msg.segments_w[i].pos_start = traj_segments.wSegs[i].pos_start;
       msg.segments_w[i].vel_start = traj_segments.wSegs[i].vel_start;
     }
+
+    msg.dir_x = traj_segments.dir_signX;
+    msg.dir_y = traj_segments.dir_signY;
+    msg.dir_w = traj_segments.dir_signW;
     msg.chargeVal = p.charge;
     msg.kickVal = p.kick;
 
-    std::cout << msg.id << " " << msg.camX << " " << msg.camY << " "
-              << msg.camTheta << " " << msg.chargeVal << " " << msg.kickVal
-              << " ";
+    std::cout << msg.id << " " << msg.camX << " " << msg.camY << " " << msg.camTheta << " "
+              << msg.chargeVal << " " << msg.kickVal << " ";
 
     for (size_t i = 0; i < msg.segments_x_count; ++i) {
       std::cout << "[X seg " << i << ": a=" << msg.segments_x[i].accel
-                << " dur=" << msg.segments_x[i].duration
-                << " v0=" << msg.segments_x[i].vel_start
-                << " p0=" << msg.segments_x[i].pos_start << "] ";
+                << " dur=" << msg.segments_x[i].duration << " vel=" << msg.segments_x[i].vel_start
+                << "] ";
     }
 
     // Print segments_y
     for (size_t i = 0; i < msg.segments_y_count; ++i) {
       std::cout << "[Y seg " << i << ": a=" << msg.segments_y[i].accel
-                << " dur=" << msg.segments_y[i].duration
-                << " v0=" << msg.segments_y[i].vel_start
-                << " p0=" << msg.segments_y[i].pos_start << "] ";
+                << " dur=" << msg.segments_y[i].duration << msg.segments_y[i].vel_start << "] ";
     }
 
     // Print segments_w
     for (size_t i = 0; i < msg.segments_w_count; ++i) {
       std::cout << "[W seg " << i << ": a=" << msg.segments_w[i].accel
-                << " dur=" << msg.segments_w[i].duration
-                << " v0=" << msg.segments_w[i].vel_start
-                << " p0=" << msg.segments_w[i].pos_start << "] ";
+                << " dur=" << msg.segments_w[i].duration << msg.segments_w[i].vel_start << "] ";
     }
 
     std::cout << std::endl;
@@ -131,14 +135,18 @@ class Host {
     std::this_thread::sleep_for(std::chrono::milliseconds(10));  // 100 Hz
   }
 
-  bool Running() { return soccer.Running() && running; }
+  bool Running() {
+    return soccer.Running() && running;
+  }
 
   void Exit() {
     host_comm.Exit();
     soccer.Exit();
   }
 
-  ~Host() { Exit(); }
+  ~Host() {
+    Exit();
+  }
 
  private:
   Game soccer;

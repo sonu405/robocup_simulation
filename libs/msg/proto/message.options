@@ -1,3 +1,9 @@
 RobotCommandMsg.segments_x max_count:3
 RobotCommandMsg.segments_y max_count:3
 RobotCommandMsg.segments_w max_count:3
+RobotCommandMsg.dir_x int_size:IS_8
+RobotCommandMsg.dir_y int_size:IS_8
+RobotCommandMsg.dir_w int_size:IS_8
+RobotCommandMsg.id int_size:IS_8
+RobotCommandMsg.chargeVal int_size:IS_8
+RobotCommandMsg.kickVal int_size:IS_8

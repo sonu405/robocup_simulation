@@ -27,8 +27,7 @@ bool DeserializeRobotCommandMsg(const std::string_view& payload,
       pb_istream_from_buffer(reinterpret_cast<const uint8_t*>(payload.data()), payload.size());
   if (!pb_decode(&stream, RobotCommandMsg_fields, &robot_command_msg)) {
     debug::Log() << "[DeserializeRobotCommandMsg]: pb_decode failed\r\n"
-                     << PB_GET_ERROR(&stream)
-                 << "\r\n";
+                 << PB_GET_ERROR(&stream) << "\r\n";
     return false;
   }
   return true;
@@ -51,7 +50,10 @@ std::string SerializeRobotCommandMsg(const RobotCommandMsg& robot_command_msg) {
   uint8_t buffer[PROTOBUF_BUFFER_SIZE];
   pb_ostream_t stream = pb_ostream_from_buffer(buffer, sizeof(buffer));
   if (!pb_encode(&stream, RobotCommandMsg_fields, &robot_command_msg)) {
-    debug::Log() << "[SerializeRobotCommandMsg]: pb_encode failed\r\n";
+    size_t needed = 0;
+    pb_get_encoded_size(&needed, RobotCommandMsg_fields, &robot_command_msg);
+    debug::Log() << "[SerializeRobotCommandMsg]: pb_encode failed: " << PB_GET_ERROR(&stream)
+                 << " (buffer=" << PROTOBUF_BUFFER_SIZE << ", needed=" << needed << ")\r\n";
     return "";
   }
   return std::string(reinterpret_cast<char*>(buffer), stream.bytes_written);

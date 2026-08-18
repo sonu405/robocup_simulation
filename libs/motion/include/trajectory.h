@@ -18,51 +18,39 @@ struct Segment {
   double pos_start;
 };
 
-enum class CaseType {
-  Case1,
-  Case2_1,
-  Case2_2,
-  Case2_3,
-  Case3
-};
+enum class CaseType { Case1, Case2_1, Case2_2, Case2_3, Case3 };
 
-class SingleDOF{
-public:
+class SingleDOF {
+ public:
   SingleDOF() = default;
-  SingleDOF(double initial_pos, double final_pos, double initial_vel,
-            double max_vel, double max_acc)
-      : 
-        max_vel(max_vel),
-        max_acc(max_acc) {
-
+  SingleDOF(double initial_pos, double final_pos, double initial_vel, double max_vel,
+            double max_acc)
+      : max_vel(max_vel), max_acc(max_acc) {
     // --- Normalize the velocity and position
     double total_dist = final_pos - initial_pos;
 
     double s = sgn(total_dist);
-    dir_sign = s;
+    dir_sign_ = s;
 
     total_dist *= s;
     initial_vel *= s;
-   
+
     solveAll(total_dist, initial_vel);
   }
-  
-  static double sgn(double num) {
-    return num < 0.0 ? -1.0 : 1.0;
-  }
+
+  static double sgn(double num) { return num < 0.0 ? -1.0 : 1.0; }
 
   static double distanceOf(const Segment& seg) {
     // simple S = Vi t + 1/2 a t^2
     return seg.vel_start * seg.duration + 0.5 * seg.accel * seg.duration * seg.duration;
   }
-  
+
   static double velocityAtEnd(const Segment& seg) {
     return seg.vel_start + seg.accel * seg.duration;
   }
 
   const std::vector<Segment>& segments() const { return segments_; }
   double totalTime() const { return t_total; }
-
 
   Segment solveCase1(double initial_vel);
   Segment solveCase2_1(double total_dist, double initial_vel_seg);
@@ -71,20 +59,19 @@ public:
   Segment solveCase3(double initial_vel);
   void solveAll(double final_pos, double initial_vel);
 
-
   double velocityAt(double t) const;
   double positionAt(double t) const;
+  int dir_sign() const;
 
  private:
-  double max_vel = 0.0; // defaults
-  double max_acc = 0.0; // defaults
+  double max_vel = 0.0;  // defaults
+  double max_acc = 0.0;  // defaults
 
   double t_total = 0.0;
 
-  double dir_sign = 1.0;
+  double dir_sign_ = 1.0;
   std::vector<Segment> segments_;
 };
-
 
 class Synced2D {
   SingleDOF x, y;
@@ -93,7 +80,8 @@ class Synced2D {
  public:
   Synced2D() = default;
   Synced2D(glm::vec2 initial_pos, glm::vec2 final_pos, glm::vec2 initial_vel,
-           double max_vel = GameConfig::robot_max_velocity, double max_acc = GameConfig::robot_max_acceleration);
+           double max_vel = GameConfig::robot_max_velocity,
+           double max_acc = GameConfig::robot_max_acceleration);
 
   double totalTime() const;
   double velocityAtX(double t) const;
@@ -103,4 +91,6 @@ class Synced2D {
 
   const std::vector<Segment>& segmentsX() const;
   const std::vector<Segment>& segmentsY() const;
+  int dir_signX() const;
+  int dir_signY() const;
 };

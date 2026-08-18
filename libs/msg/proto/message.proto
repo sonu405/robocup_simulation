@@ -4,7 +4,6 @@ message TrajectorySegment {
   float accel = 1;     // constant acc applied during the segment
   float duration = 2;  // duration of the segment
   float vel_start = 3;
-  float pos_start = 4;
 }
 
 message RobotCommandMsg {
@@ -12,12 +11,17 @@ message RobotCommandMsg {
   float camX = 2;
   float camY = 3;
   float camTheta = 4;
-  float chargeVal = 5;
-  float kickVal = 6;
+  uint32 chargeVal = 5;
+  uint32 kickVal = 6;
 
-  repeated TrajectorySegment segments_x = 7;
-  repeated TrajectorySegment segments_y = 8;
-  repeated TrajectorySegment segments_w = 9;
+  // save space by downing these ints to 8bits or less if possible. 
+  // using sints.
+  sint32 dir_x = 7;
+  sint32 dir_y = 8;
+  sint32 dir_w = 9;
+  repeated TrajectorySegment segments_x = 10;
+  repeated TrajectorySegment segments_y = 11;
+  repeated TrajectorySegment segments_w = 12;
 }
 
 message RobotResponseMsg {

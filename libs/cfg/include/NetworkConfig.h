@@ -18,7 +18,7 @@ struct NetworkConfig {
   static constexpr int udp_buffer_max_size = 1600;
 
   // Message sizees (WIRELESS)
-  static constexpr uint8_t radio_msg_size = 60;
+  static constexpr uint8_t radio_msg_size = 186;
   static constexpr uint8_t radio_msg_header_size = 2;
   static constexpr uint8_t radio_msg_crc_size = 2;
   static constexpr uint8_t radio_msg_payload_size =
@@ -34,17 +34,17 @@ struct NetworkTime {
   // Timing
   static constexpr uint32_t ticks_rate = 4;
   static constexpr uint32_t to_us = 1000;
-  static constexpr uint32_t network_cycle_time = 40 * to_us;  // 40 is fine
-  static constexpr uint32_t beacon_time = (2 * to_us);
-  static constexpr uint32_t udp_time = 5 * to_us;
-  static constexpr uint32_t robot_command_time = (2 * to_us);
-  static constexpr uint32_t robot_response_time = (2 * to_us);
+  static constexpr uint32_t network_cycle_time = 200 * to_us;  // 40 is fine
+  static constexpr uint32_t beacon_time = (10 * to_us);
+  static constexpr uint32_t udp_time = 25 * to_us;
+  static constexpr uint32_t robot_command_time = (10 * to_us);
+  static constexpr uint32_t robot_response_time = (10 * to_us);
   static constexpr uint32_t receive_offset = 0 * to_us;
 
-  static constexpr uint32_t spi_timeout = 5 * to_us;
+  static constexpr uint32_t spi_timeout = 25 * to_us;
 
-  static constexpr uint32_t predicted_beacon_travel_time = 10 * to_us;
-  static constexpr uint32_t time_offset_diff_thresh = 5 * to_us;
+  static constexpr uint32_t predicted_beacon_travel_time = 50 * to_us;
+  static constexpr uint32_t time_offset_diff_thresh = 25 * to_us;
 
   static constexpr uint32_t sx1280_timeout_delay = 320;  // Microseconds
 
@@ -53,7 +53,9 @@ struct NetworkTime {
                     network_cycle_time &&
                 "Total network cycle time issue");
 
-  static uint32_t GetBeaconStartTime(uint32_t cycle_start_time) { return cycle_start_time; }
+  static uint32_t GetBeaconStartTime(uint32_t cycle_start_time) {
+    return cycle_start_time;
+  }
 
   static uint32_t GetUdpStartTime(uint32_t cycle_start_time) {
     return GetBeaconStartTime(cycle_start_time) + beacon_time;

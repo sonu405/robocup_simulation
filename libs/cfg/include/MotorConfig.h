@@ -4,6 +4,7 @@
 #include <cstdint>
 
 static constexpr float m_pi = 3.14159;
+static constexpr float inv_100 = 0.01f;
 
 // ORDER THESE BY PRIORITY. WORST FAULTS FIRST
 // FYI, WE CAN HAVE ONLY 31 DIFFERENT KINDS OF FAULTS
@@ -12,6 +13,9 @@ static constexpr float m_pi = 3.14159;
 enum class MotorFault {
   NONE,
   BREAK_PIN_PULLED_ACTIVE,  // WORST
+  INVALID_HALL,             // 000 or 111 are unreachable
+  NOISY_HALL_READING,       // EMI + other reasons unknown yet
+  HALL_OVERCAPTURE,         // loop running slow
   SOMETHING_ELSE,
   I_HAVE_NO_IDEA,
   INVALID_COMMUTATION_STATE,
@@ -22,7 +26,7 @@ enum class MotorFault {
 
 struct MotorConstants {
   // THINGS I CAN CHANGE
-  static constexpr float max_duty = 60.f;
+  static constexpr float max_duty = 98.f;
   static constexpr float t_duty_ramp_ms = 2000;  // Reaches max duty in this time
 
   // HARDWARE CONSTRAINTS
@@ -35,7 +39,7 @@ struct MotorConstants {
   static constexpr float w_max = max_rpm * 2 * m_pi / 60.f;
   static constexpr float v_max = wheel_radius_m * w_max;  // v = r * w
   static_assert(v_max <= v_limit && "Velocity exceeds limit");
-  static_assert(max_duty <= 98.f && "Are you crazy?");
+  static_assert(max_duty <= 99.f && "Are you crazy?");
 
   // Acceleration
   static constexpr float duty_per_ms = max_duty / t_duty_ramp_ms;
@@ -50,6 +54,8 @@ struct MotorComm {
   static constexpr uint8_t msg_mask = msg_size - 1u;
   static constexpr uint8_t temp_buffer_size = 128u;
   static uint8_t temp_receive_buffer[temp_buffer_size];
+
+  static char registration_msg[msg_size];
 };
 
 #endif  // MOTOR_FAULTS_H

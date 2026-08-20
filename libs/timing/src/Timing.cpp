@@ -9,34 +9,13 @@ static int32_t time_offset = 0;
 
 void RegisterClock(OsTicksFunctionPtr function_name) { OsTicksFunction = function_name; }
 
-// uint32_t GetCurrentTimeUs() { return OsTicksFunction(); }
-
-uint32_t GetCurrentTimeMs() { return GetCurrentTimeUs() / 1000; }
-
 uint32_t GetCurrentCalibratedTimeUs() {
   return OsTicksFunction ? (GetCurrentTimeUs() + time_offset) : 0;
 }
 
-// Direct setting
-void SetTimeOffset(int32_t new_offset) {
+void UpdateTimeOffset(int32_t new_offset) {
+  // TODO: Might do exponential averaging of offsets, but not necessary as of now
   time_offset = new_offset;
-}
-
-// Updates the offset which is subtracted when time is calculated
-void UpdateTimeOffset(int32_t new_offset, bool registering) {
-  // if (registering) {
-  SetTimeOffset(new_offset);
-  // return;
-  // }
-  // time_offset = (int32_t)(alpha * (time_offset) + (1.f - alpha) * new_offset);
-  // When offsets are large, above one causes problems. Claude suggested this:
-  // time_offset = (time_offset + new_offset) >> 1;
-
-  // if (new_offset % 2 == 0 && time_offset % 2 != 0) {
-  //   time_offset += 1;
-  // } else if (new_offset % 2 != 0 && time_offset % 2 == 0) {
-  //   time_offset += 1;
-  // }
 }
 
 int32_t GetTimeOffset() { return time_offset; }

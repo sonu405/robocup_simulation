@@ -9,16 +9,12 @@
 bool keys[1024] = {};
 bool keys_processed[1024] = {};
 
-void Window::FramebufferSizeCallback(GLFWwindow* window, int width,
-                                     int height) {
+void Window::FramebufferSizeCallback(GLFWwindow* window, int width, int height) {
   glViewport(0, 0, width, height);
 }
 
-
-void Window::KeyCallback(GLFWwindow* gl_window, int key, int scancode,
-                         int action, int mode) {
-  if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
-    glfwSetWindowShouldClose(gl_window, true);
+void Window::KeyCallback(GLFWwindow* gl_window, int key, int scancode, int action, int mode) {
+  if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS) glfwSetWindowShouldClose(gl_window, true);
 
   if (key >= 0 && key < 1024) {
     if (action == GLFW_PRESS)
@@ -31,8 +27,6 @@ void Window::KeyCallback(GLFWwindow* gl_window, int key, int scancode,
 }
 
 Window::Window(int Width, int Height, const char* title) {
-  m_Bus = std::make_shared<EventBus>();
-
   if (!glfwInit()) {
     throw std::runtime_error("Failed to initialize GLFW");
   }
@@ -48,7 +42,7 @@ Window::Window(int Width, int Height, const char* title) {
   }
 
   // Store in WindowData
-  m_Data.Bus = m_Bus;
+  m_Data.Bus = std::make_shared<EventBus>();
   m_Data.Width = Width;
   m_Data.Height = Height;
 
@@ -65,8 +59,7 @@ Window::Window(int Width, int Height, const char* title) {
     return;
   }
   std::cout << "[INFO] [Window]: GLAD Initialized" << std::endl;
-  std::cout << "[INFO] [Window]: OpenGL Version: " << glGetString(GL_VERSION)
-            << std::endl;
+  std::cout << "[INFO] [Window]: OpenGL Version: " << glGetString(GL_VERSION) << std::endl;
 
   glfwSetFramebufferSizeCallback(m_Window, FramebufferSizeCallback);
 
@@ -84,31 +77,30 @@ Window::~Window() {
 }
 
 void Window::InstallCallbacks() {
-  glfwSetKeyCallback(m_Window, [](GLFWwindow* w, int key, int /*scancode*/,
-                                  int action, int /*mods*/) {
-    auto* data = static_cast<WindowData*>(glfwGetWindowUserPointer(w));
+  glfwSetKeyCallback(m_Window,
+                     [](GLFWwindow* w, int key, int /*scancode*/, int action, int /*mods*/) {
+                       auto* data = static_cast<WindowData*>(glfwGetWindowUserPointer(w));
 
+                       if (!data || !data->Bus) return;
+
+                       if (action == GLFW_PRESS) {
+                         data->Bus->Publish(KeyPressedEvent{key, 0});
+                         std::cout << "REACHED THE KEY PRESS" << std::endl;
+                       } else if (action == GLFW_REPEAT) {
+                         data->Bus->Publish(KeyPressedEvent{key, 1});
+                       } else if (action == GLFW_RELEASE) {
+                         data->Bus->Publish(KeyReleasedEvent{key});
+                       }
+                     });
+
+  glfwSetMouseButtonCallback(m_Window, [](GLFWwindow* w, int button, int action, int /*mods*/) {
+    auto* data = static_cast<WindowData*>(glfwGetWindowUserPointer(w));
     if (!data || !data->Bus) return;
 
     if (action == GLFW_PRESS) {
-      data->Bus->Publish(KeyPressedEvent{key, 0});
-      std::cout << "REACHED THE KEY PRESS" << std::endl;
-    } else if (action == GLFW_REPEAT) {
-      data->Bus->Publish(KeyPressedEvent{key, 1});
-    } else if (action == GLFW_RELEASE) {
-      data->Bus->Publish(KeyReleasedEvent{key});
+      double x, y;
+      glfwGetCursorPos(w, &x, &y);
+      data->Bus->Publish(MouseClickEvent{vec2(x, y)});
     }
   });
-
-  glfwSetMouseButtonCallback(
-      m_Window, [](GLFWwindow* w, int button, int action, int /*mods*/) {
-        auto* data = static_cast<WindowData*>(glfwGetWindowUserPointer(w));
-        if (!data || !data->Bus) return;
-
-        if (action == GLFW_PRESS) {
-          double x, y;
-          glfwGetCursorPos(w, &x, &y);
-          data->Bus->Publish(MouseClickEvent{ vec2(x, y) });
-        } 
-      });
 }

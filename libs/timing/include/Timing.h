@@ -18,19 +18,11 @@ void RegisterClock(OsTicksFunctionPtr funtion_name);
 
 inline uint32_t GetCurrentTimeUs() { return OsTicksFunction(); }
 
-uint32_t GetCurrentTimeMs();
-
 // Subtracts offset from current time (in master clock)
 uint32_t GetCurrentCalibratedTimeUs();
 
-// Next calibrated cycle time (heartbeat in ms)
-uint32_t GetNextCalibratedCycleTime();
-
-// Direct setting
-void SetTimeOffset(int32_t new_offset);
-
 // Updates the offset which is subtracted when time is calculated
-void UpdateTimeOffset(int32_t new_offset, bool registering = false);
+void UpdateTimeOffset(int32_t new_offset);
 
 // Gets the time offset
 int32_t GetTimeOffset();

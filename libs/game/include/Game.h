@@ -32,7 +32,7 @@ using ModeVariant = std::variant<MouseMode, AIMode>;
 
 class Game {
  public:
-  explicit Game();
+  Game();
   ~Game();
   void ProcessInput(double dt, double posX, double posY, double theta);
   void Update(double dt);
@@ -40,7 +40,7 @@ class Game {
 
   bool Running();
 
-  const std::vector<Robot*>& GetTeam1Players() const;
+  const std::vector<Robot>& GetTeam1Players() const;
 
   //        --------- EVENT MANAGEMENT ---------
   void OnKeyPressed(const KeyPressedEvent& e);
@@ -64,6 +64,7 @@ class Game {
   }
 
  private:
+  void SetupRenderer();
   void DoCollisions();
   void Render();
   void UpdateSimulation(double dt);
@@ -72,8 +73,7 @@ class Game {
   void HandleManualKick();
   void UpdateAutoStrategy(GameObject* movableBot, double dt);
   void UpdateManualMotion(GameObject* robot, double dt);
-  void ProcessPlayerInput(GameObject* player, double dt, double posX,
-                          double posY, double theta);
+  void ProcessPlayerInput(GameObject* player, double dt, double posX, double posY, double theta);
   void HandleBallCollision(GameObject* player);
   void HandleBotCollision(GameObject* p1, GameObject* p2);
   // For random movement of all the robots; This is required for testing during
@@ -94,7 +94,15 @@ class Game {
   void generateRobotTrajectory(Robot* robot);
   void assignRobotRoles();
 
-  static ResourceManager LoadResources();
+  // Member Objects
+  Window game_window;
+  ResourceManager resource_manager;
+  SpriteRenderer* renderer;
+  LineRenderer* line_renderer;
+
+  // Mananging modes
+  GameContext ctx_;
+  ModeVariant mode_;
 
   Ball* ball;
   std::vector<Robot*> team1_players;
@@ -105,14 +113,6 @@ class Game {
   // This contains the bus, everyone using the bus must be
   // initalized after the game_window so that they die before the
   // bus leaves this world.
-
-  // The OpenGL functions are also intiialized there so texture users
-  // must come before this
-  Window game_window;
-  unsigned int level;
-  ResourceManager resource_manager;
-  SpriteRenderer* renderer;
-  LineRenderer* line_renderer;
 
   bool is_auto_mode = true;
   bool passive = false;
@@ -128,10 +128,6 @@ class Game {
   // for the events we have subscribed to.
   Connection m_KeyPressedConn;
   Connection m_KeyReleasedConn;
-
-  // Mananging modes
-  GameContext ctx_;
-  ModeVariant mode_;
 };
 
 #endif

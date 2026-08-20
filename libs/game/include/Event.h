@@ -4,30 +4,29 @@
 #include <type_traits>
 #include <variant>
 // #include "Events.h"
-#include <functional>
-#include <vector>
-#include <tuple>
-#include <cstdint>
 #include <algorithm>
+#include <cstdint>
+#include <functional>
 #include <glm/glm.hpp>
+#include <tuple>
+#include <vector>
 
-
-using std::vector;
-using std::tuple;
-using std::function;
 using glm::vec2;
+using std::function;
+using std::tuple;
+using std::vector;
 
 struct KeyPressedEvent {
-    int KeyCode;
-    int RepeatCount;
+  int KeyCode;
+  int RepeatCount;
 };
 
 struct KeyReleasedEvent {
-    int KeyCode;
+  int KeyCode;
 };
 
 struct MouseClickEvent {
-    vec2 coordinates;
+  vec2 coordinates;
 };
 
 using Event = std::variant<KeyPressedEvent, KeyReleasedEvent, MouseClickEvent>;
